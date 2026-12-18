@@ -237,6 +237,41 @@ const npcGroup = new THREE.Group();
 scene.add(npcGroup);
 let npcs = [];
 let guardMeshes = [];
+  // Ère 2+ : Galion Royal amarré au port
+  if (state.era >= 1) {
+    const ship = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 3.8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 6), trimMat); mast.position.y = 1.6;
+    const sail = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.9), new THREE.MeshStandardMaterial({ color: 0xfef3c7, side: THREE.DoubleSide })); sail.position.set(0, 1.8, 0.1);
+    ship.add(hull, mast, sail);
+    ship.position.set(16.5, -2.1, 7.5); ship.rotation.y = 0.6;
+    towerGroup.add(ship);
+  }
+  // Ère 3+ : 4 Obélisques flottants en obsidienne
+  if (state.era >= 2) {
+    for (let o = 0; o < 4; o++) {
+      const oa = (o / 4) * Math.PI * 2 + 0.4;
+      const ob = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), trimMat);
+      ob.scale.set(0.6, 2.6, 0.6);
+      ob.position.set(Math.cos(oa) * 8.2, 4.5 + (o % 2) * 2, Math.sin(oa) * 8.2);
+      towerGroup.add(ob);
+    }
+  }
+  // Ère 4+ : Anneau Astral lumineux autour du sommet
+  if (state.era >= 3) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(topR * 2.5, 0.08, 8, 36), trimMat);
+    ring.rotation.x = Math.PI / 2.4; ring.position.y = y + 1.2;
+    towerGroup.add(ring);
+  }
+  // Catapultes Royales visibles sur le rempart
+  const catCount = Math.min(8, state.items[3]?.count || 0);
+  for (let c = 0; c < catCount; c++) {
+    const ca = (c / Math.max(1, catCount)) * Math.PI * 2 + 0.3;
+    const cat = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.9), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+    cat.position.set(Math.sin(ca) * 5.6, 0.65, Math.cos(ca) * 5.6);
+    cat.rotation.y = ca;
+    towerGroup.add(cat);
+  }
 
 function rebuildNPCs() {
   while (npcGroup.children.length) npcGroup.remove(npcGroup.children[0]);
@@ -494,6 +529,7 @@ scene.add(dragonGroup);
 let dragonActive = false, dragonAngle = 0, dragonHp = 100, dragonMaxHp = 100, dragonTimer = 28, guardCd = 0, breathCd = 0;
 
 function spawnDragon() {
+  setDragonAttacking(true);
   dragonActive = true;
   dragonAngle = 0;
   dragonMaxHp = Math.floor((60 + Math.max(1, getTotalFloors()) * 18) * (1 + state.era * 0.6));
@@ -515,6 +551,11 @@ function damageDragon(dmg) {
   dragonHp -= dmg;
   updateBossUI();
   if (dragonHp <= 0) {
+        setDragonAttacking(false);
+    const etherGain = Math.max(2, Math.round((2 + state.era) * (1 + state.skills.beacon * 0.5 + getRelicBonus("loot"))));
+    state.ether += etherGain;
+    spawnFloatingText(dragonGroup.position, `+${etherGain} Éther ✨`, true);
+
     const reward = Math.max(80, Math.floor((getGps() * 45 + getClickPower() * 25) * (1 + state.skills.beacon * 0.5)));
     state.gold += reward;
     state.stats.dragons += 1;
@@ -625,6 +666,7 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     const bonus = Math.max(25, Math.floor((getGps() * 25 + getClickPower() * 15) * (1 + state.skills.beacon * 0.5)));
     state.gold += bonus;
     state.stats.crows += 1;
+    state.ether += 1
     spawnImpactSparks(crowGroup.position, true);
     spawnFloatingText(crowGroup.position, `+${fmt(bonus)} Or !`, true);
     camShake = 0.2;
@@ -643,7 +685,7 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     const gain = getClickPower() * (crit ? (state.hammerLevel >= 2 ? 5 : 4) : 1);
     state.gold += gain;
     state.stats.clicks += 1;
-        registerHammerHit();
+        if (!registerHammerHit()) return;
     towerPulse = crit ? 1.11 : 1.055;
     camShake = crit ? 0.28 : 0.08;
     spawnImpactSparks(hits[0].point, crit);
