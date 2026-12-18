@@ -4,7 +4,7 @@ const THREE = await import(threeUrl);
 import {
   state, HAMMERS, saveGame, playSound, currentEra, getTotalFloors,
   getGps, getClickPower, fmt, showToast, initUI, renderShop, updateHUD, checkTrophies
-} from "./game.js";
+} from "./game.js?v=2";
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 1000);
