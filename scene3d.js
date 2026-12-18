@@ -238,41 +238,7 @@ scene.add(npcGroup);
 let npcs = [];
 let guardMeshes = [];
 
-  // Ère 2+ : Galion Royal amarré au port
-  if (state.era >= 1) {
-    const ship = new THREE.Group();
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 3.8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 6), trimMat); mast.position.y = 1.6;
-    const sail = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.9), new THREE.MeshStandardMaterial({ color: 0xfef3c7, side: THREE.DoubleSide })); sail.position.set(0, 1.8, 0.1);
-    ship.add(hull, mast, sail);
-    ship.position.set(16.5, -2.1, 7.5); ship.rotation.y = 0.6;
-    towerGroup.add(ship);
-  }
-  // Ère 3+ : 4 Obélisques flottants en obsidienne
-  if (state.era >= 2) {
-    for (let o = 0; o < 4; o++) {
-      const oa = (o / 4) * Math.PI * 2 + 0.4;
-      const ob = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), trimMat);
-      ob.scale.set(0.6, 2.6, 0.6);
-      ob.position.set(Math.cos(oa) * 8.2, 4.5 + (o % 2) * 2, Math.sin(oa) * 8.2);
-      towerGroup.add(ob);
-    }
-  }
-  // Ère 4+ : Anneau Astral lumineux autour du sommet
-  if (state.era >= 3) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(topR * 2.5, 0.08, 8, 36), trimMat);
-    ring.rotation.x = Math.PI / 2.4; ring.position.y = y + 1.2;
-    towerGroup.add(ring);
-  }
-  // Catapultes Royales visibles sur le rempart
-  const catCount = Math.min(8, state.items[3]?.count || 0);
-  for (let c = 0; c < catCount; c++) {
-    const ca = (c / Math.max(1, catCount)) * Math.PI * 2 + 0.3;
-    const cat = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.9), new THREE.MeshStandardMaterial({ color: 0x92400e }));
-    cat.position.set(Math.sin(ca) * 5.6, 0.65, Math.cos(ca) * 5.6);
-    cat.rotation.y = ca;
-    towerGroup.add(cat);
-  }
+
 function rebuildNPCs() {
   while (npcGroup.children.length) npcGroup.remove(npcGroup.children[0]);
   npcs = [];
@@ -425,10 +391,48 @@ function rebuildTower3D(withPulse = false) {
 
   towerGroup.add(roof, crystalMesh, beam);
 
+  // Ère 2+ : Galion Royal amarré au port
+  if (state.era >= 1) {
+    const ship = new THREE.Group();
+    ship.name = "royalShip";
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 3.8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 6), trimMat); mast.position.y = 1.6;
+    const sail = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.9), new THREE.MeshStandardMaterial({ color: 0xfef3c7, side: THREE.DoubleSide })); sail.position.set(0, 1.8, 0.1);
+    ship.add(hull, mast, sail);
+    ship.position.set(16.5, -2.1, 7.5); ship.rotation.y = 0.6;
+    towerGroup.add(ship);
+  }
+  // Ère 3+ : 4 Obélisques flottants en obsidienne
+  if (state.era >= 2) {
+    for (let o = 0; o < 4; o++) {
+      const oa = (o / 4) * Math.PI * 2 + 0.4;
+      const ob = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), trimMat);
+      ob.scale.set(0.6, 2.6, 0.6);
+      ob.position.set(Math.cos(oa) * 8.2, 4.5 + (o % 2) * 2, Math.sin(oa) * 8.2);
+      towerGroup.add(ob);
+    }
+  }
+  // Ère 4+ : Anneau Astral lumineux autour du sommet
+  if (state.era >= 3) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(topR * 2.5, 0.08, 8, 36), trimMat);
+    ring.rotation.x = Math.PI / 2.4; ring.position.y = y + 1.2;
+    towerGroup.add(ring);
+  }
+  // Catapultes Royales visibles sur le rempart
+  const catCount = Math.min(8, state.items[3]?.count || 0);
+  for (let c = 0; c < catCount; c++) {
+    const ca = (c / Math.max(1, catCount)) * Math.PI * 2 + 0.3;
+    const cat = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.9), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+    cat.position.set(Math.sin(ca) * 5.6, 0.65, Math.cos(ca) * 5.6);
+    cat.rotation.y = ca;
+    towerGroup.add(cat);
+  }
+
   towerTopY = y + roofH + 1.4;
   beaconLight.position.set(0, towerTopY + 1, 2);
   rebuildNPCs();
 }
+
 
 // --- ÉTINCELLES, FLÈCHES, MÉTÉORES & SOUFFLE DE FEU ---
 const sparks = [];
@@ -585,12 +589,13 @@ function damageDragon(dmg) {
     checkTrophies();
     showToast(`Dragon vaincu ! Butin : +${fmt(reward)} Or`);
     updateHUD(timeLabel);
-      const shipObj = towerGroup.getObjectByName("royalShip");
+  const shipObj = towerGroup.getObjectByName("royalShip");
   if (shipObj) {
     const sailing = (state.expeditionEnd || 0) > Date.now();
     shipObj.position.x += ((sailing ? 48 : 16.5) - shipObj.position.x) * 0.02;
     shipObj.position.y = -2.1 + Math.sin(now * 0.003) * 0.15;
   }
+
 
     
   }
