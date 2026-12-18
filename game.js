@@ -673,7 +673,7 @@ export function renderShop(callbacks) {
     list.appendChild(div);
   });
 }
-  export function updateHUD(timeLabel) {
+export function updateHUD(timeLabel) {
   checkRelicMilestone();
 
   const hudTop = document.querySelector(".hud-top");
