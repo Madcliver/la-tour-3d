@@ -4,8 +4,9 @@ const THREE = await import(threeUrl);
 import {
   state, HAMMERS, saveGame, playSound, currentEra, getTotalFloors,
   getGps, getClickPower, fmt, showToast, initUI, renderShop, updateHUD, checkTrophies,
-  spells, tickSpells
+  spells, tickSpells, registerHammerHit
 } from "./game.js?v=4";
+
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -643,6 +644,7 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     const gain = getClickPower() * (crit ? (state.hammerLevel >= 2 ? 5 : 4) : 1);
     state.gold += gain;
     state.stats.clicks += 1;
+        registerHammerHit();
     towerPulse = crit ? 1.11 : 1.055;
     camShake = crit ? 0.28 : 0.08;
     spawnImpactSparks(hits[0].point, crit);
@@ -663,7 +665,10 @@ window.addEventListener("resize", () => {
 
 const callbacks = {
   onHammerUpgrade: () => { applyHammerCursor(false); camShake = 0.25; },
-  onTowerChange: (pulse) => { rebuildTower3D(pulse); if (pulse) camShake = 0.16; },
+  onTowerChange: (pulse) => {
+    rebuildTower3D(pulse);
+    if (pulse) { camShake = 0.2; spawnImpactSparks(new THREE.Vector3(0, towerTopY - 1.5, 0), true); }
+  },
   onAscend: () => { triggerAscensionBurst(); camShake = 0.5; },
   onFrenzyStart: () => { triggerAscensionBurst(); camShake = 0.35; },
   onCastMeteor: () => { castMeteorRain(); camShake = 0.45; }
