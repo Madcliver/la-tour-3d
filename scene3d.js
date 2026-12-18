@@ -237,6 +237,7 @@ const npcGroup = new THREE.Group();
 scene.add(npcGroup);
 let npcs = [];
 let guardMeshes = [];
+
   // Ère 2+ : Galion Royal amarré au port
   if (state.era >= 1) {
     const ship = new THREE.Group();
@@ -272,7 +273,6 @@ let guardMeshes = [];
     cat.rotation.y = ca;
     towerGroup.add(cat);
   }
-
 function rebuildNPCs() {
   while (npcGroup.children.length) npcGroup.remove(npcGroup.children[0]);
   npcs = [];
