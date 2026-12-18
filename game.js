@@ -21,8 +21,22 @@ export const ERAS = [
   { name: "Cristal Céleste", stone: 0x67e8f9, roof: 0x0284c7, trim: 0xffffff, glow: 0x22d3ee }
 ];
 
+export const TROPHIES = [
+  { id: "f10", name: "Premier Donjon", desc: "Atteindre 10 étages", check: (s) => getTotalFloors(s) >= 10 },
+  { id: "f25", name: "Tour des Nuages", desc: "Atteindre 25 étages", check: (s) => getTotalFloors(s) >= 25 },
+  { id: "f60", name: "Flèche Céleste", desc: "Atteindre 60 étages", check: (s) => getTotalFloors(s) >= 60 },
+  { id: "c100", name: "Apprenti Forgeron", desc: "Donner 100 coups de marteau", check: (s) => s.stats.clicks >= 100 },
+  { id: "h3", name: "Maître du Mithril", desc: "Forger le Marteau en Mithril", check: (s) => s.hammerLevel >= 3 },
+  { id: "d1", name: "Tueur de Dragon", desc: "Vaincre un Dragon de Braise", check: (s) => s.stats.dragons >= 1 },
+  { id: "cr3", name: "Chasseur d'Augures", desc: "Attraper 3 Corbeaux Dorés", check: (s) => s.stats.crows >= 3 },
+  { id: "e1", name: "Ascensionné", desc: "Accomplir une Ascension", check: (s) => s.era >= 1 }
+];
+
 export const defaultState = () => ({
   gold: 0, era: 0, seals: 0, totalSealsEarned: 0, hammerLevel: 0,
+  lastSaveTime: Date.now(),
+  unlockedTrophies: [],
+  stats: { clicks: 0, dragons: 0, crows: 0 },
   skills: { alchemy: 0, titan: 0, architect: 0, beacon: 0 },
   items: [
     { id: "mason", name: "Étage de Garde", desc: "+1 étage • +1 villageois • +1 Or/s", baseCost: 15, prod: 1, count: 0, floors: 1 },
@@ -36,7 +50,13 @@ export let state = (() => {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaultState();
     const p = JSON.parse(raw);
-    return { ...defaultState(), ...p, skills: { ...defaultState().skills, ...(p.skills || {}) } };
+    return {
+      ...defaultState(),
+      ...p,
+      unlockedTrophies: p.unlockedTrophies || [],
+      stats: { ...defaultState().stats, ...(p.stats || {}) },
+      skills: { ...defaultState().skills, ...(p.skills || {}) }
+    };
   } catch {
     return defaultState();
   }
@@ -47,11 +67,13 @@ export function resetState() {
   state = defaultState();
 }
 
-export const saveGame = () => localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+export function saveGame() {
+  state.lastSaveTime = Date.now();
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+}
 
-let audioCtx = null;
-let soundEnabled = true;
-
+// --- AUDIO ---
+let audioCtx = null, soundEnabled = true;
 export function playSound(type) {
   if (!soundEnabled) return;
   if (!audioCtx) {
@@ -61,19 +83,15 @@ export function playSound(type) {
   if (!audioCtx) return;
   if (audioCtx.state === "suspended") audioCtx.resume();
   const now = audioCtx.currentTime;
-
-  const tone = (freq, endFreq, dur, wave, vol, delay = 0) => {
+  const tone = (f, endF, d, w, v, del = 0) => {
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = wave;
-    o.frequency.setValueAtTime(freq, now + delay);
-    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, now + delay + dur);
-    g.gain.setValueAtTime(vol, now + delay);
-    g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+    o.type = w; o.frequency.setValueAtTime(f, now + del);
+    if (endF) o.frequency.exponentialRampToValueAtTime(endF, now + del + d);
+    g.gain.setValueAtTime(v, now + del);
+    g.gain.exponentialRampToValueAtTime(0.001, now + del + d);
     o.connect(g).connect(audioCtx.destination);
-    o.start(now + delay);
-    o.stop(now + delay + dur + 0.01);
+    o.start(now + del); o.stop(now + del + d + 0.01);
   };
-
   if (type === "hammer") tone(230, 65, 0.11, "sine", 0.18);
   else if (type === "crit") tone(540, 140, 0.12, "triangle", 0.26);
   else if (type === "buy") { tone(523, null, 0.22, "triangle", 0.15, 0); tone(659, null, 0.25, "triangle", 0.15, 0.06); }
@@ -82,18 +100,19 @@ export function playSound(type) {
   else if (type === "ascend") [392, 494, 587, 784].forEach((f, i) => tone(f, null, 0.4, "triangle", 0.16, i * 0.08));
 }
 
+// --- CALCULS ---
 export const currentEra = () => ERAS[state.era % ERAS.length];
-export const getTotalFloors = () => state.items.reduce((s, it) => s + it.count * it.floors, 0);
-export const getPrestigeMult = () => (1 + state.totalSealsEarned * 0.25) * (1 + state.skills.alchemy * 0.4);
+export const getTotalFloors = (s = state) => s.items.reduce((sum, it) => sum + it.count * it.floors, 0);
+export const getTrophyMult = () => 1 + state.unlockedTrophies.length * 0.10;
+export const getPrestigeMult = () => (1 + state.totalSealsEarned * 0.25) * (1 + state.skills.alchemy * 0.4) * getTrophyMult();
 export const getCost = (it) => Math.max(1, Math.floor(it.baseCost * Math.pow(1.16, it.count) * Math.pow(0.92, state.skills.architect)));
-export const getGps = () => state.items.reduce((s, it) => s + it.prod * it.count, 0) * getPrestigeMult();
+export const getGps = () => state.items.reduce((sum, it) => sum + it.prod * it.count, 0) * getPrestigeMult();
 export const getClickPower = () => Math.max(1, Math.floor((1 + getGps() * 0.12) * HAMMERS[Math.min(state.hammerLevel, 3)].mult * (1 + state.skills.titan * 0.6) * getPrestigeMult()));
 export const getPendingPrestige = () => getTotalFloors() < 25 ? 0 : Math.floor((getTotalFloors() - 15) / 10);
 
 export function fmt(n) {
   if (n < 1000) return Math.floor(n).toLocaleString("fr-FR");
-  const u = ["k", "M", "B", "T", "Qa"];
-  let i = -1, v = n;
+  const u = ["k", "M", "B", "T", "Qa"]; let i = -1, v = n;
   while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
   return v.toFixed(2) + " " + u[i];
 }
@@ -101,13 +120,65 @@ export function fmt(n) {
 let toastTimer = null;
 export function showToast(msg) {
   const el = document.getElementById("toast");
-  el.textContent = msg;
-  el.classList.add("show");
+  if (!el) return;
+  el.textContent = msg; el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
+export function checkTrophies() {
+  let newlyUnlocked = false;
+  TROPHIES.forEach((t) => {
+    if (!state.unlockedTrophies.includes(t.id) && t.check(state)) {
+      state.unlockedTrophies.push(t.id);
+      newlyUnlocked = true;
+      playSound("ascend");
+      showToast(`Trophée débloqué : ${t.name} (+10% Or/s) !`);
+    }
+  });
+  const btnCount = document.getElementById("trophy-count");
+  if (btnCount) btnCount.textContent = `${state.unlockedTrophies.length}/${TROPHIES.length}`;
+  return newlyUnlocked;
+}
+
+function applyOfflineProgress() {
+  if (!state.lastSaveTime) return;
+  const elapsedSec = Math.min(8 * 3600, Math.floor((Date.now() - state.lastSaveTime) / 1000));
+  const gps = getGps();
+  if (elapsedSec >= 30 && gps > 0) {
+    const earned = Math.floor(gps * elapsedSec * 0.75); // 75% de rendement hors ligne
+    if (earned > 0) {
+      state.gold += earned;
+      setTimeout(() => showToast(`Absence (${Math.floor(elapsedSec / 60)} min) : +${fmt(earned)} Or récoltés !`), 700);
+    }
+  }
+  state.lastSaveTime = Date.now();
+}
+
+// --- INTERFACE & MODALES ---
 export function initUI(callbacks) {
+  applyOfflineProgress();
+
+  // Injection dynamique du bouton et de la modale Trophées
+  const topControls = document.querySelector(".top-controls");
+  if (topControls && !document.getElementById("open-trophies-btn")) {
+    const btn = document.createElement("button");
+    btn.id = "open-trophies-btn";
+    btn.className = "icon-btn";
+    btn.innerHTML = `Trophées (<span id="trophy-count">${state.unlockedTrophies.length}/${TROPHIES.length}</span>)`;
+    topControls.appendChild(btn);
+
+    const modal = document.createElement("div");
+    modal.id = "trophy-modal";
+    modal.className = "modal-backdrop";
+    modal.innerHTML = `<div class="tree-modal"><div class="tree-header"><h2>Salle des Trophées (+10% Or/s chacun)</h2><button class="close-modal-btn" id="close-trophy-btn">Fermer</button></div><div class="tree-grid" id="trophy-grid"></div></div>`;
+    document.body.appendChild(modal);
+
+    btn.addEventListener("click", () => { renderTrophies(); modal.classList.add("open"); });
+    document.getElementById("close-trophy-btn").addEventListener("click", () => modal.classList.remove("open"));
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+  }
+
   document.getElementById("sound-btn").addEventListener("click", (e) => {
     soundEnabled = !soundEnabled;
     e.target.textContent = soundEnabled ? "Son : Activé" : "Son : Coupé";
@@ -135,6 +206,7 @@ export function initUI(callbacks) {
     callbacks.onHammerUpgrade();
     playSound("buy");
     showToast(`Forgé : ${next.name} !`);
+    checkTrophies();
     updateHUD("Jour");
   });
 
@@ -150,6 +222,7 @@ export function initUI(callbacks) {
     state.items.forEach(it => it.count = 0);
     callbacks.onTowerChange(false);
     renderShop(callbacks);
+    checkTrophies();
     updateHUD("Jour");
     showToast(`Ascension ! +${pend} Sceau${pend > 1 ? "x" : ""} gagné${pend > 1 ? "s" : ""} !`);
   });
@@ -160,8 +233,24 @@ export function initUI(callbacks) {
       callbacks.onHammerUpgrade();
       callbacks.onTowerChange(false);
       renderShop(callbacks);
+      checkTrophies();
       updateHUD("Jour");
     }
+  });
+
+  checkTrophies();
+}
+
+export function renderTrophies() {
+  const grid = document.getElementById("trophy-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  TROPHIES.forEach((t) => {
+    const ok = state.unlockedTrophies.includes(t.id);
+    const node = document.createElement("div");
+    node.className = "skill-node" + (ok ? " unlocked" : "");
+    node.innerHTML = `<div><div class="skill-level">${ok ? "Débloqué (+10% Or/s)" : "Verrouillé"}</div><h3>${t.name}</h3><p>${t.desc}</p></div>`;
+    grid.appendChild(node);
   });
 }
 
@@ -202,6 +291,7 @@ export function renderShop(callbacks) {
       playSound("buy");
       callbacks.onTowerChange(true);
       renderShop(callbacks);
+      checkTrophies();
       updateHUD("Jour");
     });
     list.appendChild(div);
@@ -221,30 +311,17 @@ export function updateHUD(timeLabel) {
   document.getElementById("hammer-name").textContent = curH.name;
   document.getElementById("hammer-desc").textContent = curH.desc;
   const hBtn = document.getElementById("upgrade-hammer-btn");
-  if (state.hammerLevel >= 3) {
-    hBtn.disabled = true;
-    hBtn.textContent = "Max";
-  } else {
-    const nH = HAMMERS[state.hammerLevel + 1];
-    hBtn.disabled = state.gold < nH.cost;
-    hBtn.textContent = fmt(nH.cost) + " Or";
-  }
+  if (state.hammerLevel >= 3) { hBtn.disabled = true; hBtn.textContent = "Max"; }
+  else { const nH = HAMMERS[state.hammerLevel + 1]; hBtn.disabled = state.gold < nH.cost; hBtn.textContent = fmt(nH.cost) + " Or"; }
 
-  state.items.forEach((it, i) => {
-    const b = document.getElementById("buy-" + i);
-    if (b) b.disabled = state.gold < getCost(it);
-  });
+  state.items.forEach((it, i) => { const b = document.getElementById("buy-" + i); if (b) b.disabled = state.gold < getCost(it); });
 
-  const pend = getPendingPrestige();
-  const pBtn = document.getElementById("prestige-btn");
-  const pInfo = document.getElementById("prestige-info");
+  const pend = getPendingPrestige(), pBtn = document.getElementById("prestige-btn"), pInfo = document.getElementById("prestige-info");
   if (pend > 0) {
-    pBtn.disabled = false;
-    pBtn.textContent = `Ascension (+${pend} Sceau${pend > 1 ? "x" : ""})`;
+    pBtn.disabled = false; pBtn.textContent = `Ascension (+${pend} Sceau${pend > 1 ? "x" : ""})`;
     pInfo.textContent = "Dépense tes Sceaux dans l'Arbre d'Ascension en haut à gauche";
   } else {
-    pBtn.disabled = true;
-    pBtn.textContent = `Ascension (${floors}/25 étages)`;
+    pBtn.disabled = true; pBtn.textContent = `Ascension (${floors}/25 étages)`;
     pInfo.textContent = "Construis 25 étages pour débloquer l'Ère suivante";
   }
 }
