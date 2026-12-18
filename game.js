@@ -55,7 +55,7 @@ export const TROPHIES = [
 ];
 
 export const defaultState = () => ({
-  gold: 0, ether: 0, era: 0, seals: 0, totalSealsEarned: 0, hammerLevel: 0,
+  gold: 0, ether: 0, era: 0, seals: 0, totalSealsEarned: 0, hammerLevel: 0, transmuteCount: 0, enchants: { runeGold: 0, runeClick: 0, runeCool: 0, runeGuard: 0 },
   questIndex: 0, relics: [], nextRelicFloor: 10,
   lastSaveTime: Date.now(), unlockedTrophies: [],
   stats: { clicks: 0, dragons: 0, crows: 0, spells: 0 },
@@ -82,9 +82,12 @@ export let state = (() => {
       ...def, ...p, items: mergedItems,
       relics: p.relics || [], nextRelicFloor: p.nextRelicFloor || 10,
       unlockedTrophies: p.unlockedTrophies || [],
-      stats: { ...def.stats, ...(p.stats || {}) },
-      skills: { ...def.skills, ...(p.skills || {}) }
+            stats: { ...def.stats, ...(p.stats || {}) },
+      skills: { ...def.skills, ...(p.skills || {}) },
+      transmuteCount: p.transmuteCount || 0,
+      enchants: { runeGold: 0, runeClick: 0, runeCool: 0, runeGuard: 0, ...(p.enchants || {}) }
     };
+
   } catch { return defaultState(); }
 })();
 
@@ -92,6 +95,17 @@ export function resetState() { localStorage.removeItem(SAVE_KEY); state = defaul
 export function saveGame() { state.lastSaveTime = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
 
 export const getRelicBonus = (stat) => (state.relics || []).filter((id) => RELICS.find((r) => r.id === id)?.stat === stat).reduce((s, id) => s + RELICS.find((r) => r.id === id).val, 0);
+
+// --- ALCHIMIE & ENCHANTEMENTS DE TOUR ---
+export const ENCHANTS = [
+  { id: "runeGold", name: "Rune de Midas", desc: "+25% d'Or/s par niveau", max: 10, baseEther: 2, stepEther: 2 },
+  { id: "runeClick", name: "Rune de Foudre", desc: "+40% de puissance au marteau par niveau", max: 10, baseEther: 2, stepEther: 2 },
+  { id: "runeCool", name: "Rune de Givre", desc: "-10% de chauffe du marteau par niveau", max: 6, baseEther: 3, stepEther: 3 },
+  { id: "runeGuard", name: "Rune des Archers", desc: "+50% de dégâts des gardes sur le Dragon", max: 8, baseEther: 3, stepEther: 2 }
+];
+
+export const getTransmuteCost = () => Math.floor(800 * Math.pow(1.45, state.transmuteCount || 0));
+export const getEnchantLevel = (id) => (state.enchants && state.enchants[id]) || 0;
 
 // --- SURCHARGE THERMIQUE (RISQUE / RÉCOMPENSE) & SORTS ---
 export const combo = { heat: 0, overheated: false, delay: 0 };
@@ -102,7 +116,7 @@ export const getComboMult = () => combo.overheated ? 0 : 1 + (combo.heat / 100) 
 
 export function registerHammerHit() {
   if (combo.overheated) return false;
-  const coolFactor = Math.max(0.35, 1 - state.skills.cooling * 0.15 - getRelicBonus("cool"));
+    const coolFactor = Math.max(0.25, 1 - state.skills.cooling * 0.15 - getRelicBonus("cool") - getEnchantLevel("runeCool") * 0.10);
   combo.heat = Math.min(100, combo.heat + 8.5 * coolFactor);
   combo.delay = 1.2;
   if (combo.heat >= 100) {
@@ -193,11 +207,11 @@ export const getTotalFloors = (s = state) => s.items.reduce((sum, it) => sum + i
 export const getTrophyMult = () => 1 + state.unlockedTrophies.length * 0.10;
 export const getFrenzyMult = () => (spells.frenzyTimer > 0 ? 3 : 1);
 export const getDragonPenalty = () => (dragonAttacking ? 0.5 : 1.0); // -50% Or/s pendant un siège !
-export const getPrestigeMult = () => (1 + state.totalSealsEarned * 0.25) * (1 + state.skills.alchemy * 0.35) * getTrophyMult() * getFrenzyMult() * (1 + getRelicBonus("gps"));
+export const getPrestigeMult = () => (1 + state.totalSealsEarned * 0.25) * (1 + state.skills.alchemy * 0.35) * getTrophyMult() * getFrenzyMult() * (1 + getRelicBonus("gps")) * (1 + getEnchantLevel("runeGold") * 0.25);
 export const getCost = (it) => Math.max(1, Math.floor(it.baseCost * Math.pow(1.22, it.count) * Math.pow(0.94, state.skills.architect) * Math.max(0.45, 1 - getRelicBonus("cost"))));
 export const getEtherCost = (it) => it.etherCost === 0 ? 0 : Math.ceil(it.etherCost * Math.pow(1.18, it.count));
 export const getGps = () => state.items.reduce((sum, it) => sum + it.prod * it.count, 0) * getPrestigeMult() * getDragonPenalty();
-export const getClickPower = () => Math.max(1, Math.floor((1 + getGps() * 0.08) * HAMMERS[Math.min(state.hammerLevel, 3)].mult * (1 + state.skills.titan * 0.5) * getPrestigeMult() * getComboMult() * (1 + getRelicBonus("click"))));
+export const getClickPower = () => Math.max(1, Math.floor((1 + getGps() * 0.08) * HAMMERS[Math.min(state.hammerLevel, 3)].mult * (1 + state.skills.titan * 0.5) * getPrestigeMult() * getComboMult() * (1 + getRelicBonus("click")) * (1 + getEnchantLevel("runeClick") * 0.40)));
 export const getPendingPrestige = () => getTotalFloors() < 35 ? 0 : Math.floor((getTotalFloors() - 25) / 10);
 
 export function fmt(n) {
@@ -486,6 +500,85 @@ export function initUI(callbacks) {
     btn.addEventListener("click", () => { renderTrophies(); modal.classList.add("open"); });
     document.getElementById("close-trophy-btn").addEventListener("click", () => modal.classList.remove("open"));
     modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+  }
+  // Injection de l'Atelier d'Alchimie & Transmutation
+  if (topControls && !document.getElementById("open-alchemy-btn")) {
+    const aBtn = document.createElement("button");
+    aBtn.id = "open-alchemy-btn";
+    aBtn.className = "icon-btn";
+    aBtn.style.borderColor = "#38bdf8";
+    aBtn.style.color = "#bae6fd";
+    aBtn.textContent = "Alchimie ✨";
+    topControls.appendChild(aBtn);
+
+    const aModal = document.createElement("div");
+    aModal.id = "alchemy-modal";
+    aModal.className = "modal-backdrop";
+    aModal.innerHTML = `
+      <div class="tree-modal">
+        <div class="tree-header">
+          <h2>Atelier d'Alchimie & Transmutation</h2>
+          <div class="tree-header-right">
+            <span class="seals-pill" style="border-color:#38bdf8;color:#bae6fd;"><span id="modal-ether">0</span> Éther ✨</span>
+            <button class="close-modal-btn" id="close-alchemy-btn">Fermer</button>
+          </div>
+        </div>
+        <div class="forge-card" style="border-color:#fbbf24;">
+          <div class="item-info">
+            <h3>Transmutation Aurique (+1 Éther ✨)</h3>
+            <p>Condense ton Or pur en Éther cristallisé (coût croissant)</p>
+          </div>
+          <button class="buy-btn" id="transmute-btn">Transmuter</button>
+        </div>
+        <div class="tree-grid" id="enchant-grid"></div>
+      </div>
+    `;
+    document.body.appendChild(aModal);
+
+    const renderAlchemy = () => {
+      document.getElementById("modal-ether").textContent = state.ether;
+      const tCost = getTransmuteCost();
+      const tBtn = document.getElementById("transmute-btn");
+      tBtn.textContent = `${fmt(tCost)} Or`;
+      tBtn.disabled = state.gold < tCost;
+
+      const grid = document.getElementById("enchant-grid");
+      grid.innerHTML = "";
+      ENCHANTS.forEach((en) => {
+        const lvl = getEnchantLevel(en.id), max = lvl >= en.max, eCost = en.baseEther + lvl * en.stepEther;
+        const card = document.createElement("div");
+        card.className = "skill-node" + (lvl > 0 ? " unlocked" : "");
+        card.innerHTML = `<div><div class="skill-level">Niveau ${lvl} / ${en.max}</div><h3>${en.name}</h3><p>${en.desc}</p></div><button class="skill-buy-btn" style="background:#0284c7;" ${max || state.ether < eCost ? "disabled" : ""}>${max ? "Niveau Max" : `Enchanter (${eCost} ✨)`}</button>`;
+        card.querySelector("button").addEventListener("click", () => {
+          if (max || state.ether < eCost) return;
+          state.ether -= eCost;
+          if (!state.enchants) state.enchants = {};
+          state.enchants[en.id] = lvl + 1;
+          playSound("ascend");
+          renderAlchemy();
+          renderShop(callbacks);
+          updateHUD("Jour");
+        });
+        grid.appendChild(card);
+      });
+    };
+
+    document.getElementById("transmute-btn").addEventListener("click", () => {
+      const tCost = getTransmuteCost();
+      if (state.gold < tCost) return;
+      state.gold -= tCost;
+      state.ether += 1;
+      state.transmuteCount = (state.transmuteCount || 0) + 1;
+      playSound("buy");
+      showToast("Transmutation réussie : +1 Éther Pur ✨ !");
+      renderAlchemy();
+      renderShop(callbacks);
+      updateHUD("Jour");
+    });
+
+    aBtn.addEventListener("click", () => { renderAlchemy(); aModal.classList.add("open"); });
+    document.getElementById("close-alchemy-btn").addEventListener("click", () => aModal.classList.remove("open"));
+    aModal.addEventListener("click", (e) => { if (e.target === aModal) aModal.classList.remove("open"); });
   }
 
   if (!document.getElementById("spell-bar")) {
