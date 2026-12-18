@@ -316,7 +316,7 @@ let banners = [];
 let crystalMesh = null;
 const windowMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0xfbbf24, emissiveIntensity: 0 });
 
-function (withPulse = false) {
+function rebuildTower3D(withPulse = false) {
   if (withPulse) towerPulse = 1.06;
   const era = currentEra();
   beaconLight.color.setHex(era.glow);
