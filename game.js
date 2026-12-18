@@ -440,11 +440,6 @@ export function renderShop(callbacks) {
     list.appendChild(div);
   });
 }
-    grid.appendChild(card);
-  });
-  modal.classList.add("open");
-}
-
 export function initUI(callbacks) {
   applyOfflineProgress();
 
