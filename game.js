@@ -82,45 +82,57 @@ export function saveGame() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(state));
 }
 
-// --- SORTS ACTIFS (ÉTAT TEMPORAIRE) ---
-export const spells = {
-  frenzyTimer: 0,
-  frenzyCd: 0,
-  meteorCd: 0
-};
+// --- QUÊTES EN CONTINU & COMBO DE FORGE ---
+export const QUESTS = [
+  { title: "Premiers coups de marteau", target: 15, val: (s) => s.stats.clicks, type: "gold", reward: 60, label: "+60 Or" },
+  { title: "Ériger 5 étages", target: 5, val: (s) => getTotalFloors(s), type: "gold", reward: 180, label: "+180 Or" },
+  { title: "Forger le Marteau en Fer", target: 1, val: (s) => s.hammerLevel, type: "gold", reward: 450, label: "+450 Or" },
+  { title: "Atteindre 12 étages", target: 12, val: (s) => getTotalFloors(s), type: "gold", reward: 1200, label: "+1,20 k Or" },
+  { title: "Terrasser 1 Dragon de Braise", target: 1, val: (s) => s.stats.dragons, type: "seals", reward: 1, label: "+1 Sceau" },
+  { title: "Bâtir 25 étages", target: 25, val: (s) => getTotalFloors(s), type: "seals", reward: 1, label: "+1 Sceau" },
+  { title: "Accomplir la 1ère Ascension", target: 1, val: (s) => s.era, type: "seals", reward: 2, label: "+2 Sceaux" },
+  { title: "Forger le Marteau en Mithril", target: 3, val: (s) => s.hammerLevel, type: "seals", reward: 2, label: "+2 Sceaux" },
+  { title: "Atteindre 50 étages", target: 50, val: (s) => getTotalFloors(s), type: "seals", reward: 3, label: "+3 Sceaux" },
+  { title: "Citadelle de 100 étages", target: 100, val: (s) => getTotalFloors(s), type: "seals", reward: 5, label: "+5 Sceaux" }
+];
+
+export const combo = { value: 0, delay: 0 };
+export const getComboMult = () => 1 + (combo.value / 100) * 4; // ×1.0 jusqu'à ×5.0
+export function registerHammerHit() {
+  combo.value = Math.min(100, combo.value + 7);
+  combo.delay = 1.4;
+}
+
+export const spells = { frenzyTimer: 0, frenzyCd: 0, meteorCd: 0 };
 
 export function tickSpells(dt) {
+  if (combo.delay > 0) combo.delay -= dt;
+  else if (combo.value > 0) combo.value = Math.max(0, combo.value - dt * 24);
+
+  const cFill = document.getElementById("combo-fill"), cTxt = document.getElementById("combo-text");
+  if (cFill && cTxt) {
+    cFill.style.width = combo.value + "%";
+    const m = getComboMult();
+    cTxt.textContent = combo.value >= 95 ? `COMBO MAX ×${m.toFixed(1)}` : `Combo Forge ×${m.toFixed(1)}`;
+    cFill.style.background = combo.value >= 75 ? "linear-gradient(90deg,#f59e0b,#38bdf8)" : "linear-gradient(90deg,#d97706,#fbbf24)";
+  }
+
   if (spells.frenzyTimer > 0) spells.frenzyTimer = Math.max(0, spells.frenzyTimer - dt);
   if (spells.frenzyCd > 0) spells.frenzyCd = Math.max(0, spells.frenzyCd - dt);
   if (spells.meteorCd > 0) spells.meteorCd = Math.max(0, spells.meteorCd - dt);
 
   const fBtn = document.getElementById("spell-frenzy-btn");
   if (fBtn) {
-    if (spells.frenzyTimer > 0) {
-      fBtn.disabled = true;
-      fBtn.textContent = `Frénésie ×3 (${Math.ceil(spells.frenzyTimer)}s)`;
-    } else if (spells.frenzyCd > 0) {
-      fBtn.disabled = true;
-      fBtn.textContent = `Frénésie (${Math.ceil(spells.frenzyCd)}s)`;
-    } else {
-      fBtn.disabled = false;
-      fBtn.textContent = "Frénésie ×3 (15s)";
-    }
+    fBtn.disabled = spells.frenzyTimer > 0 || spells.frenzyCd > 0;
+    fBtn.textContent = spells.frenzyTimer > 0 ? `Frénésie ×3 (${Math.ceil(spells.frenzyTimer)}s)` : spells.frenzyCd > 0 ? `Frénésie (${Math.ceil(spells.frenzyCd)}s)` : "Frénésie ×3 (15s)";
   }
-
   const mBtn = document.getElementById("spell-meteor-btn");
   if (mBtn) {
-    if (spells.meteorCd > 0) {
-      mBtn.disabled = true;
-      mBtn.textContent = `Météores (${Math.ceil(spells.meteorCd)}s)`;
-    } else {
-      mBtn.disabled = false;
-      mBtn.textContent = "Pluie de Météores";
-    }
+    mBtn.disabled = spells.meteorCd > 0;
+    mBtn.textContent = spells.meteorCd > 0 ? `Météores (${Math.ceil(spells.meteorCd)}s)` : "Pluie de Météores";
   }
 }
 
-// --- AUDIO ---
 let audioCtx = null, soundEnabled = true;
 export function playSound(type) {
   if (!soundEnabled) return;
@@ -140,8 +152,9 @@ export function playSound(type) {
     o.connect(g).connect(audioCtx.destination);
     o.start(now + del); o.stop(now + del + d + 0.01);
   };
-  if (type === "hammer") tone(230, 65, 0.11, "sine", 0.18);
-  else if (type === "crit") tone(540, 140, 0.12, "triangle", 0.26);
+  const pitch = 1 + (combo.value / 100) * 0.65; // Le son monte avec le combo !
+  if (type === "hammer") tone(230 * pitch, 65 * pitch, 0.11, "sine", 0.18);
+  else if (type === "crit") tone(540 * pitch, 140 * pitch, 0.12, "triangle", 0.26);
   else if (type === "buy") { tone(523, null, 0.22, "triangle", 0.15, 0); tone(659, null, 0.25, "triangle", 0.15, 0.06); }
   else if (type === "crow") { tone(880, 620, 0.09, "sawtooth", 0.11, 0); tone(940, 660, 0.09, "sawtooth", 0.11, 0.11); }
   else if (type === "arrow") tone(680, 320, 0.07, "sine", 0.05);
@@ -149,7 +162,6 @@ export function playSound(type) {
   else if (type === "ascend") [392, 494, 587, 784].forEach((f, i) => tone(f, null, 0.4, "triangle", 0.16, i * 0.08));
 }
 
-// --- CALCULS ---
 export const currentEra = () => ERAS[state.era % ERAS.length];
 export const getTotalFloors = (s = state) => s.items.reduce((sum, it) => sum + it.count * it.floors, 0);
 export const getTrophyMult = () => 1 + state.unlockedTrophies.length * 0.10;
@@ -157,7 +169,8 @@ export const getFrenzyMult = () => (spells.frenzyTimer > 0 ? 3 : 1);
 export const getPrestigeMult = () => (1 + state.totalSealsEarned * 0.25) * (1 + state.skills.alchemy * 0.4) * getTrophyMult() * getFrenzyMult();
 export const getCost = (it) => Math.max(1, Math.floor(it.baseCost * Math.pow(1.16, it.count) * Math.pow(0.92, state.skills.architect)));
 export const getGps = () => state.items.reduce((sum, it) => sum + it.prod * it.count, 0) * getPrestigeMult();
-export const getClickPower = () => Math.max(1, Math.floor((1 + getGps() * 0.12) * HAMMERS[Math.min(state.hammerLevel, 3)].mult * (1 + state.skills.titan * 0.6) * getPrestigeMult()));
+export const getClickPower = () => Math.max(1, Math.floor((1 + getGps() * 0.12) * HAMMERS[Math.min(state.hammerLevel, 3)].mult * (1 + state.skills.titan * 0.6) * getPrestigeMult() * getComboMult()));
+
 export const getPendingPrestige = () => getTotalFloors() < 25 ? 0 : Math.floor((getTotalFloors() - 15) / 10);
 
 export function fmt(n) {
@@ -376,6 +389,49 @@ export function renderShop(callbacks) {
 }
 
 export function updateHUD(timeLabel) {
+  // Crée la barre de Combo et le bandeau de Quête une seule fois sous le compteur d'Or
+  const hudTop = document.querySelector(".hud-top");
+  if (hudTop && !document.getElementById("quest-box")) {
+    hudTop.style.pointerEvents = "auto";
+    const box = document.createElement("div");
+    box.id = "quest-box";
+    box.style.cssText = "margin-top:8px;padding-top:7px;border-top:1px solid rgba(251,191,36,0.25);display:flex;flex-direction:column;gap:5px;font-size:0.76rem;";
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="combo-text" style="font-weight:800;color:#fbbf24;min-width:115px;text-align:left;">Combo Forge ×1.0</span>
+        <div style="flex:1;height:6px;background:#1e293b;border-radius:99px;overflow:hidden;"><div id="combo-fill" style="height:100%;width:0%;background:#f59e0b;transition:width 0.08s linear;"></div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span id="quest-title" style="color:#e2e8f0;font-weight:700;">Objectif</span>
+        <button id="quest-claim-btn" class="buy-btn" style="padding:3px 9px;font-size:0.73rem;min-width:auto;">0/1</button>
+      </div>
+    `;
+    hudTop.appendChild(box);
+
+    document.getElementById("quest-claim-btn").addEventListener("click", () => {
+      const idx = state.questIndex || 0;
+      const q = QUESTS[idx % QUESTS.length];
+      const mult = Math.floor(idx / QUESTS.length) + 1;
+      if (q.val(state) < q.target * mult) return;
+      if (q.type === "gold") state.gold += q.reward * mult;
+      else { state.seals += q.reward; state.totalSealsEarned += q.reward; }
+      state.questIndex = idx + 1;
+      playSound("ascend");
+      showToast(`Objectif accompli : ${q.label} !`);
+      updateHUD(timeLabel);
+    });
+  }
+
+  const qIdx = state.questIndex || 0, q = QUESTS[qIdx % QUESTS.length], mult = Math.floor(qIdx / QUESTS.length) + 1;
+  const curVal = Math.min(q.target * mult, q.val(state)), done = curVal >= q.target * mult;
+  const qTitle = document.getElementById("quest-title"), qBtn = document.getElementById("quest-claim-btn");
+  if (qTitle && qBtn) {
+    qTitle.textContent = `${q.title}${mult > 1 ? ` (Niv.${mult})` : ""}`;
+    qBtn.disabled = !done;
+    qBtn.textContent = done ? `Réclamer (${q.label})` : `${curVal} / ${q.target * mult}`;
+    qBtn.style.background = done ? "#16a34a" : "#334155";
+  }
+
   const era = currentEra(), floors = getTotalFloors();
   document.getElementById("top-seals").textContent = state.seals;
   document.getElementById("era-label").textContent = `Ère ${state.era + 1} • ${era.name} (×${getPrestigeMult().toFixed(1)}) • ${timeLabel}`;
@@ -383,6 +439,7 @@ export function updateHUD(timeLabel) {
   document.getElementById("gps").textContent = fmt(getGps());
   document.getElementById("height-m").textContent = (12 + floors * 4).toLocaleString("fr-FR");
   document.getElementById("click-val").textContent = fmt(getClickPower());
+
 
   const curH = HAMMERS[Math.min(state.hammerLevel, 3)];
   document.getElementById("hammer-name").textContent = curH.name;
