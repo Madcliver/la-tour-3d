@@ -1,0 +1,431 @@
+import * as THREE from "three";
+import {
+  state, HAMMERS, saveGame, playSound, currentEra, getTotalFloors,
+  getGps, getClickPower, fmt, showToast, initUI, renderShop, updateHUD
+} from "./game.js";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+function applyHammerCursor(swing = false) {
+  const h = HAMMERS[Math.min(state.hammerLevel, HAMMERS.length - 1)];
+  const svg = `<svg xmlns="http://w3.org" width="28" height="28" viewBox="0 0 32 32">...
+
+  renderer.domElement.style.cursor = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}") 8 8, pointer`;
+}
+applyHammerCursor(false);
+
+const ambientLight = new THREE.AmbientLight(0x94a3b8, 1.1);
+const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
+const moonLight = new THREE.DirectionalLight(0x60a5fa, 0.5);
+const beaconLight = new THREE.PointLight(0xf59e0b, 14, 48);
+scene.add(ambientLight, sunLight, moonLight, beaconLight);
+
+const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+const moonOrb = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 16), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
+scene.add(sunOrb, moonOrb);
+
+const hill = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 13.5, 3.5, 28), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 }));
+hill.position.y = -1.75;
+const wallRing = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.35, 8, 36), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 }));
+wallRing.rotation.x = Math.PI / 2;
+wallRing.position.y = 0.25;
+scene.add(hill, wallRing);
+
+// --- VILLAGEOIS & GARDES ---
+const npcGroup = new THREE.Group();
+scene.add(npcGroup);
+let npcs = [];
+let guardMeshes = [];
+
+function rebuildNPCs() {
+  while (npcGroup.children.length) npcGroup.remove(npcGroup.children[0]);
+  npcs = [];
+  guardMeshes = [];
+  const vCount = Math.min(18, 2 + state.items[0].count);
+  const gCount = Math.min(12, 1 + state.items[1].count);
+  const colors = [0x38bdf8, 0xf97316, 0xa855f7, 0x22c55e, 0xeab308];
+
+  for (let i = 0; i < vCount; i++) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.55, 8), new THREE.MeshStandardMaterial({ color: colors[i % colors.length] }));
+    body.position.y = 0.28;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfed7aa }));
+    head.position.y = 0.66;
+    g.add(body, head);
+    npcGroup.add(g);
+    npcs.push({ mesh: g, r: 6.45 + (i % 2) * 0.35, a: (i / vCount) * Math.PI * 2, s: (i % 2 === 0 ? 1 : -1) * 0.3, bob: i });
+  }
+
+  for (let i = 0; i < gCount; i++) {
+    const g = new THREE.Group();
+    const armor = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.6, 8), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7 }));
+    armor.position.y = 0.3;
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 }));
+    helm.position.y = 0.7;
+    const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.15, 6), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+    spear.position.set(0.22, 0.58, 0);
+    g.add(armor, helm, spear);
+    npcGroup.add(g);
+    guardMeshes.push(g);
+    npcs.push({ mesh: g, r: 4.85, a: (i / Math.max(1, gCount)) * Math.PI * 2, s: 0.36, bob: i * 0.8 });
+  }
+}
+
+// --- TOUR MÉDIÉVALE ---
+const towerGroup = new THREE.Group();
+scene.add(towerGroup);
+let towerTopY = 4;
+let towerPulse = 1;
+const windowMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0xfbbf24, emissiveIntensity: 0 });
+
+function rebuildTower3D(withPulse = false) {
+  if (withPulse) towerPulse = 1.06;
+  const era = currentEra();
+  beaconLight.color.setHex(era.glow);
+  while (towerGroup.children.length) towerGroup.remove(towerGroup.children[0]);
+
+  const stoneMat = new THREE.MeshStandardMaterial({ color: era.stone, roughness: 0.65, metalness: 0.15 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: era.roof, roughness: 0.5 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: era.trim, emissive: era.glow, emissiveIntensity: 0.35 });
+
+  const baseH = 3.2;
+  const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, baseH, 12), stoneMat);
+  baseMesh.position.y = baseH / 2;
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.5, 0.4), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+  door.position.set(0, 0.75, 2.35);
+  towerGroup.add(baseMesh, door);
+
+  let y = baseH;
+  const floors = Math.min(getTotalFloors(), 85);
+  for (let i = 0; i < floors; i++) {
+    const taper = Math.max(0.55, 1 - i * 0.006), h = 0.85, r = 1.95 * taper;
+    const fl = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.96, r, h, 12), stoneMat);
+    fl.position.y = y + h / 2;
+    towerGroup.add(fl);
+
+    for (let w = 0; w < 4; w++) {
+      const ang = (w * Math.PI) / 2 + (i % 2) * 0.4;
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.38, 0.15), windowMat);
+      win.position.set(Math.sin(ang) * (r * 0.97), y + h * 0.5, Math.cos(ang) * (r * 0.97));
+      win.rotation.y = ang;
+      towerGroup.add(win);
+    }
+    if (i % 3 === 2) {
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(r * 1.03, 0.07, 8, 20), trimMat);
+      trim.rotation.x = Math.PI / 2;
+      trim.position.y = y + h;
+      towerGroup.add(trim);
+    }
+    if (i < state.items[1].count * 2 && i % 4 === 1) {
+      const side = (i % 8 === 1) ? 1 : -1;
+      const tur = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.3, 8), stoneMat);
+      tur.position.set(side * (r + 0.25), y + 0.5, 0);
+      const mRoof = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.75, 8), roofMat);
+      mRoof.position.set(side * (r + 0.25), y + 1.5, 0);
+      towerGroup.add(tur, mRoof);
+    }
+    y += h;
+  }
+
+  const topR = Math.max(1.05, 2.05 * Math.max(0.55, 1 - floors * 0.006)), roofH = 2.4;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(topR * 1.18, roofH, 12), roofMat);
+  roof.position.y = y + roofH / 2;
+  const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), trimMat);
+  crystal.position.y = y + roofH + 0.65;
+  towerGroup.add(roof, crystal);
+
+  towerTopY = y + roofH + 1;
+  beaconLight.position.set(0, towerTopY + 1, 2);
+  rebuildNPCs();
+}
+
+// --- ÉTINCELLES, FLÈCHES, DRAGON & CORBEAU ---
+const sparks = [];
+const arrows = [];
+const sparkGeo = new THREE.OctahedronGeometry(0.11, 0);
+const arrowGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.85, 6);
+arrowGeo.rotateX(Math.PI / 2);
+const arrowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+function spawnImpactSparks(pt, crit = false) {
+  const mat = new THREE.MeshBasicMaterial({ color: crit ? 0x38bdf8 : 0xfbbf24 });
+  for (let i = 0; i < (crit ? 16 : 8); i++) {
+    const m = new THREE.Mesh(sparkGeo, mat);
+    m.position.copy(pt);
+    scene.add(m);
+    sparks.push({ mesh: m, vel: new THREE.Vector3((Math.random() - 0.5) * 9, 2.5 + Math.random() * 6, (Math.random() - 0.5) * 9), life: 0.45 });
+  }
+}
+
+const dragonGroup = new THREE.Group();
+const dMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, emissiveIntensity: 0.65 });
+const dBody = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3.2, 7), dMat); dBody.rotation.x = Math.PI / 2;
+const dHead = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), dMat); dHead.position.z = 1.65;
+const dWingL = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 1.1), dMat); dWingL.position.x = -1.75;
+const dWingR = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 1.1), dMat); dWingR.position.x = 1.75;
+dragonGroup.add(dBody, dHead, dWingL, dWingR);
+dragonGroup.visible = false;
+scene.add(dragonGroup);
+
+let dragonActive = false, dragonAngle = 0, dragonHp = 100, dragonMaxHp = 100, dragonTimer = 28, guardCd = 0;
+
+function spawnDragon() {
+  dragonActive = true;
+  dragonAngle = 0;
+  dragonMaxHp = Math.floor((60 + Math.max(1, getTotalFloors()) * 18) * (1 + state.era * 0.6));
+  dragonHp = dragonMaxHp;
+  dragonGroup.visible = true;
+  document.getElementById("boss-bar").classList.add("active");
+  updateBossUI();
+  showToast("Alerte ! Un Dragon de Braise assiège la tour !");
+}
+
+function updateBossUI() {
+  if (!dragonActive) return;
+  document.getElementById("boss-fill").style.width = Math.max(0, (dragonHp / dragonMaxHp) * 100) + "%";
+  document.getElementById("boss-hp-text").textContent = `${Math.max(0, Math.ceil(dragonHp))} / ${dragonMaxHp} PV`;
+}
+
+function damageDragon(dmg) {
+  if (!dragonActive) return;
+  dragonHp -= dmg;
+  updateBossUI();
+  if (dragonHp <= 0) {
+    const reward = Math.max(80, Math.floor((getGps() * 45 + getClickPower() * 25) * (1 + state.skills.beacon * 0.5)));
+    state.gold += reward;
+    spawnImpactSparks(dragonGroup.position, true);
+    dragonActive = false;
+    dragonGroup.visible = false;
+    document.getElementById("boss-bar").classList.remove("active");
+    dragonTimer = 42 + Math.random() * 18;
+    playSound("ascend");
+    showToast(`Dragon vaincu ! Butin : +${fmt(reward)} Or`);
+    updateHUD(timeLabel);
+  }
+}
+
+const crowGroup = new THREE.Group();
+const cMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.8 });
+const cBody = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 6), cMat); cBody.rotation.x = Math.PI / 2;
+const cWingL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.35), cMat); cWingL.position.x = -0.55;
+
+const cWingR = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.35), cMat);
+cWingR.position.x = 0.55;
+crowGroup.add(cBody, cWingL, cWingR);
+crowGroup.visible = false;
+scene.add(crowGroup);
+let crowActive = false, crowAngle = 0, crowTimer = 15;
+
+const burstCount = 120;
+const burstGeo = new THREE.BufferGeometry();
+const burstPos = new Float32Array(burstCount * 3);
+const burstVel = [];
+for (let i = 0; i < burstCount; i++) burstVel.push(new THREE.Vector3());
+burstGeo.setAttribute("position", new THREE.BufferAttribute(burstPos, 3));
+const burstPoints = new THREE.Points(burstGeo, new THREE.PointsMaterial({ color: 0xfde047, size: 0.35, transparent: true, opacity: 0 }));
+scene.add(burstPoints);
+let burstLife = 0;
+
+function triggerAscensionBurst() {
+  burstLife = 1.5;
+  burstPoints.material.opacity = 1;
+  for (let i = 0; i < burstCount; i++) {
+    burstPos[i * 3] = (Math.random() - 0.5) * 2;
+    burstPos[i * 3 + 1] = Math.random() * Math.min(towerTopY, 30);
+    burstPos[i * 3 + 2] = (Math.random() - 0.5) * 2;
+    burstVel[i].set((Math.random() - 0.5) * 18, 6 + Math.random() * 16, (Math.random() - 0.5) * 18);
+  }
+  burstGeo.attributes.position.needsUpdate = true;
+}
+
+// --- CONTRÔLES SOURIS ---
+const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+let isOrbiting = false, prevX = 0, camYaw = 0.5, smoothDist = 16, smoothTargetY = 3, timeLabel = "Jour";
+
+renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  if (e.button === 2) { isOrbiting = true; prevX = e.clientX; return; }
+  if (e.button !== 0) return;
+
+  applyHammerCursor(true);
+  setTimeout(() => applyHammerCursor(false), 110);
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  if (dragonActive && raycaster.intersectObjects(dragonGroup.children, true).length > 0) {
+    spawnImpactSparks(dragonGroup.position, true);
+    playSound("crit");
+    damageDragon(14 + state.hammerLevel * 12);
+    return;
+  }
+  if (crowActive && raycaster.intersectObjects(crowGroup.children, true).length > 0) {
+    const bonus = Math.max(25, Math.floor((getGps() * 25 + getClickPower() * 15) * (1 + state.skills.beacon * 0.5)));
+    state.gold += bonus;
+    spawnImpactSparks(crowGroup.position, true);
+    playSound("crow");
+    crowActive = false;
+    crowGroup.visible = false;
+    crowTimer = 22 + Math.random() * 15;
+    showToast(`Corbeau intercepté : +${fmt(bonus)} Or !`);
+    updateHUD(timeLabel);
+    return;
+  }
+  const hits = raycaster.intersectObjects(towerGroup.children, true);
+  if (hits.length > 0) {
+    const h = HAMMERS[Math.min(state.hammerLevel, 3)], crit = Math.random() < h.crit;
+    const gain = getClickPower() * (crit ? (state.hammerLevel >= 2 ? 5 : 4) : 1);
+    state.gold += gain;
+    towerPulse = crit ? 1.08 : 1.045;
+    spawnImpactSparks(hits[0].point, crit);
+    playSound(crit ? "crit" : "hammer");
+    if (crit) showToast(`COUP CRITIQUE ! +${fmt(gain)} Or`);
+    updateHUD(timeLabel);
+  }
+});
+
+window.addEventListener("pointermove", (e) => { if (isOrbiting) { camYaw -= (e.clientX - prevX) * 0.008; prevX = e.clientX; } });
+window.addEventListener("pointerup", (e) => { if (e.button === 2) isOrbiting = false; });
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const callbacks = {
+  onHammerUpgrade: () => applyHammerCursor(false),
+  onTowerChange: (pulse) => rebuildTower3D(pulse),
+  onAscend: () => triggerAscensionBurst()
+};
+
+initUI(callbacks);
+rebuildTower3D(false);
+renderShop(callbacks);
+updateHUD(timeLabel);
+
+// --- BOUCLE D'ANIMATION ---
+let lastTime = performance.now(), cycleAngle = 0.8;
+const daySky = new THREE.Color(0x38bdf8), duskSky = new THREE.Color(0xf97316), nightSky = new THREE.Color(0x070b19), workSky = new THREE.Color();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.1, (now - lastTime) / 1000);
+  lastTime = now;
+
+  state.gold += getGps() * dt;
+  cycleAngle += dt * 0.07;
+  const sunH = Math.sin(cycleAngle);
+  sunOrb.position.set(Math.cos(cycleAngle) * 55, sunH * 55, -22);
+  moonOrb.position.set(-Math.cos(cycleAngle) * 55, -sunH * 55, -22);
+  sunLight.position.copy(sunOrb.position);
+  moonLight.position.copy(moonOrb.position);
+
+  if (sunH > 0.25) { workSky.copy(daySky); timeLabel = "Jour"; }
+  else if (sunH > -0.25) {
+    const t = (sunH + 0.25) / 0.5;
+    workSky.copy(nightSky).lerp(duskSky, t < 0.5 ? t * 2 : (1 - t) * 2);
+    timeLabel = sunH >= 0 ? "Crépuscule" : "Aube";
+  } else { workSky.copy(nightSky); timeLabel = "Nuit"; }
+
+  scene.background = workSky;
+  scene.fog = new THREE.FogExp2(workSky.getHex(), 0.0075);
+  sunLight.intensity = Math.max(0, sunH) * 2.3;
+  ambientLight.intensity = 0.45 + Math.max(0, sunH) * 0.85;
+
+  const nightGlow = Math.max(0, Math.min(1, (-sunH + 0.2) * 1.4));
+  windowMat.emissiveIntensity = nightGlow * 1.3;
+  windowMat.color.setHex(nightGlow > 0.3 ? 0xfef08a : 0x1e293b);
+
+  npcs.forEach((n) => {
+    n.a += n.s * dt;
+    n.mesh.position.set(Math.cos(n.a) * n.r, Math.abs(Math.sin(now * 0.008 + n.bob)) * 0.08, Math.sin(n.a) * n.r);
+    n.mesh.rotation.y = -n.a + (n.s > 0 ? 0 : Math.PI);
+  });
+
+  updateHUD(timeLabel);
+
+  towerPulse += (1 - towerPulse) * 0.16;
+  towerGroup.scale.set(towerPulse, 1 + (towerPulse - 1) * 0.4, towerPulse);
+
+  smoothTargetY += (Math.min(towerTopY * 0.48, 36) - smoothTargetY) * 0.05;
+  smoothDist += (Math.min(72, 14 + towerTopY * 0.72) - smoothDist) * 0.05;
+  camera.position.set(Math.sin(camYaw) * smoothDist, smoothTargetY + smoothDist * 0.32, Math.cos(camYaw) * smoothDist);
+  camera.lookAt(0, smoothTargetY, 0);
+
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    s.life -= dt;
+    s.vel.y -= 16 * dt;
+    s.mesh.position.addScaledVector(s.vel, dt);
+    s.mesh.scale.setScalar(Math.max(0, s.life / 0.45));
+    if (s.life <= 0) { scene.remove(s.mesh); sparks.splice(i, 1); }
+  }
+
+  for (let i = arrows.length - 1; i >= 0; i--) {
+    const a = arrows[i];
+    a.progress += dt * 3.2;
+    a.mesh.position.lerpVectors(a.start, a.target, Math.min(1, a.progress));
+    if (a.progress >= 1) { scene.remove(a.mesh); arrows.splice(i, 1); }
+  }
+
+  if (!dragonActive) { if ((dragonTimer -= dt) <= 0) spawnDragon(); }
+  else {
+    dragonAngle += dt * 0.65;
+    const dR = Math.min(14, 7.5 + towerTopY * 0.1), dH = Math.min(towerTopY * 0.55 + 3, 24) + Math.sin(dragonAngle * 2) * 1.4;
+    dragonGroup.position.set(Math.cos(dragonAngle) * dR, dH, Math.sin(dragonAngle) * dR);
+    dragonGroup.rotation.y = -dragonAngle;
+    dWingL.rotation.z = Math.sin(now * 0.012) * 0.45;
+    dWingR.rotation.z = -Math.sin(now * 0.012) * 0.45;
+    if ((guardCd -= dt) <= 0 && guardMeshes.length > 0) {
+      guardCd = 0.7;
+      const sh = guardMeshes[Math.floor(Math.random() * guardMeshes.length)];
+      const start = sh.position.clone().add(new THREE.Vector3(0, 0.8, 0));
+      const m = new THREE.Mesh(arrowGeo, arrowMat);
+      m.position.copy(start);
+      m.lookAt(dragonGroup.position);
+      scene.add(m);
+      arrows.push({ mesh: m, start, target: dragonGroup.position.clone(), progress: 0 });
+      playSound("arrow");
+      damageDragon(guardMeshes.length * 2.5);
+    }
+  }
+
+  if (!crowActive) {
+    if ((crowTimer -= dt) <= 0) {
+      crowActive = true;
+      crowAngle = 0;
+      crowGroup.visible = true;
+      showToast("Un Corbeau Doré survole la tour ! Clique dessus !");
+    }
+  } else {
+    crowAngle += dt * 0.85;
+    const oR = Math.min(18, 6.5 + towerTopY * 0.14), fY = Math.min(towerTopY * 0.75, 28) + Math.sin(crowAngle * 3) * 1.2;
+    crowGroup.position.set(Math.cos(crowAngle) * oR, fY, Math.sin(crowAngle) * oR);
+    crowGroup.rotation.y = -crowAngle;
+    cWingL.rotation.z = Math.sin(now * 0.018) * 0.55;
+    cWingR.rotation.z = -Math.sin(now * 0.018) * 0.55;
+    if (crowAngle > Math.PI * 4) { crowActive = false; crowGroup.visible = false; crowTimer = 25; }
+  }
+
+  if (burstLife > 0) {
+    burstLife -= dt;
+    burstPoints.material.opacity = Math.max(0, burstLife / 1.5);
+    for (let i = 0; i < burstCount; i++) {
+      burstPos[i * 3] += burstVel[i].x * dt;
+      burstPos[i * 3 + 1] += burstVel[i].y * dt;
+      burstPos[i * 3 + 2] += burstVel[i].z * dt;
+    }
+    burstGeo.attributes.position.needsUpdate = true;
+  }
+
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(animate);
+setInterval(saveGame, 5000);
+
