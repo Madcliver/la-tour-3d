@@ -5,7 +5,7 @@ import {
   state, HAMMERS, saveGame, playSound, currentEra, getTotalFloors,
   getGps, getClickPower, fmt, showToast, initUI, renderShop, updateHUD, checkTrophies,
   spells, tickSpells, registerHammerHit, setDragonAttacking, getRelicBonus
-} from "./game.js?v=6";
+} from "./game.js?v=8";
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 1000);
