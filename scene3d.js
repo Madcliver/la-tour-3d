@@ -3,7 +3,7 @@ const THREE = await import(threeUrl);
 
 import {
   state, HAMMERS, saveGame, playSound, currentEra, getTotalFloors,
-  getGps, getClickPower, fmt, showToast, initUI, renderShop, updateHUD
+  getGps, getClickPower, fmt, showToast, initUI, renderShop, updateHUD, checkTrophies
 } from "./game.js";
 
 const scene = new THREE.Scene();
@@ -21,7 +21,6 @@ function applyHammerCursor(swing = false) {
 }
 applyHammerCursor(false);
 
-
 const ambientLight = new THREE.AmbientLight(0x94a3b8, 1.1);
 const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
 const moonLight = new THREE.DirectionalLight(0x60a5fa, 0.5);
@@ -32,13 +31,69 @@ const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 16), new THREE.M
 const moonOrb = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 16), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
 scene.add(sunOrb, moonOrb);
 
-const hill = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 13.5, 3.5, 28), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 }));
+// --- COLLINE, REMPART & PONT-LEVIS ---
+const hill = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 14.5, 3.5, 32), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 }));
 hill.position.y = -1.75;
 const wallRing = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.35, 8, 36), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 }));
 wallRing.rotation.x = Math.PI / 2;
 wallRing.position.y = 0.25;
 scene.add(hill, wallRing);
 
+// Pont-levis devant l'entrée (z = 2.6 à 6.2)
+const bridgeGroup = new THREE.Group();
+const bridgePlank = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 3.6), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 }));
+bridgePlank.position.set(0, 0.08, 4.3);
+const chainMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 });
+const chainL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.3, 6), chainMat);
+chainL.position.set(-0.62, 0.85, 3.2); chainL.rotation.x = 0.65;
+const chainR = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.3, 6), chainMat);
+chainR.position.set(0.62, 0.85, 3.2); chainR.rotation.x = 0.65;
+bridgeGroup.add(bridgePlank, chainL, chainR);
+scene.add(bridgeGroup);
+
+// --- FORÊT DE SAPINS AUTOUR DU CHÂTEAU ---
+const forestGroup = new THREE.Group();
+scene.add(forestGroup);
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
+const pineMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.8 });
+
+for (let i = 0; i < 24; i++) {
+  const ang = (i / 24) * Math.PI * 2 + (i % 3) * 0.08;
+  // Laisse l'allée du pont-levis dégagée devant (ang proche de 0)
+  if (Math.abs(Math.sin(ang)) < 0.24 && Math.cos(ang) > 0) continue;
+  const dist = 7.6 + (i % 4) * 1.15;
+  const scale = 0.75 + (i % 3) * 0.28;
+  const tree = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.7, 6), trunkMat);
+  trunk.position.y = 0.35;
+  const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.3, 7), pineMat);
+  c1.position.y = 1.1;
+  const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.1, 7), pineMat);
+  c2.position.y = 1.8;
+  tree.add(trunk, c1, c2);
+  tree.scale.setScalar(scale);
+  tree.position.set(Math.sin(ang) * dist, -0.35 - (dist - 7.5) * 0.22, Math.cos(ang) * dist);
+  forestGroup.add(tree);
+}
+
+// --- NUAGES FLOTTANTS EN 3D ---
+const clouds = [];
+const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.82, roughness: 1 });
+for (let i = 0; i < 10; i++) {
+  const cg = new THREE.Group();
+  for (let p = 0; p < 3; p++) {
+    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + (p % 2) * 0.4, 1), cloudMat);
+    puff.position.set((p - 1) * 1.15, (p % 2) * 0.25, 0);
+    puff.scale.set(1.3, 0.65, 0.9);
+    cg.add(puff);
+  }
+  const rad = 16 + (i % 4) * 5;
+  const ang = (i / 10) * Math.PI * 2;
+  const baseY = 12 + (i % 5) * 6;
+  cg.position.set(Math.cos(ang) * rad, baseY, Math.sin(ang) * rad);
+  scene.add(cg);
+  clouds.push({ mesh: cg, rad, ang, speed: 0.03 + (i % 3) * 0.012, baseY });
+}
 // --- VILLAGEOIS & GARDES ---
 const npcGroup = new THREE.Group();
 scene.add(npcGroup);
@@ -79,11 +134,12 @@ function rebuildNPCs() {
   }
 }
 
-// --- TOUR MÉDIÉVALE ---
+// --- TOUR MÉDIÉVALE & BANNIÈRES ---
 const towerGroup = new THREE.Group();
 scene.add(towerGroup);
 let towerTopY = 4;
 let towerPulse = 1;
+let banners = [];
 const windowMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0xfbbf24, emissiveIntensity: 0 });
 
 function rebuildTower3D(withPulse = false) {
@@ -91,10 +147,12 @@ function rebuildTower3D(withPulse = false) {
   const era = currentEra();
   beaconLight.color.setHex(era.glow);
   while (towerGroup.children.length) towerGroup.remove(towerGroup.children[0]);
+  banners = [];
 
   const stoneMat = new THREE.MeshStandardMaterial({ color: era.stone, roughness: 0.65, metalness: 0.15 });
   const roofMat = new THREE.MeshStandardMaterial({ color: era.roof, roughness: 0.5 });
   const trimMat = new THREE.MeshStandardMaterial({ color: era.trim, emissive: era.glow, emissiveIntensity: 0.35 });
+  const bannerMat = new THREE.MeshStandardMaterial({ color: era.roof, emissive: era.glow, emissiveIntensity: 0.25, side: THREE.DoubleSide });
 
   const baseH = 3.2;
   const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, baseH, 12), stoneMat);
@@ -102,6 +160,16 @@ function rebuildTower3D(withPulse = false) {
   const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.5, 0.4), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
   door.position.set(0, 0.75, 2.35);
   towerGroup.add(baseMesh, door);
+
+  // Bannières royales à l'entrée
+  [-1.35, 1.35].forEach((bx, idx) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), trimMat);
+    pole.position.set(bx, 1.8, 2.35);
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 1.25), bannerMat);
+    cloth.position.set(bx, 2.25, 2.45);
+    towerGroup.add(pole, cloth);
+    banners.push({ mesh: cloth, offset: idx * 1.5 });
+  });
 
   let y = baseH;
   const floors = Math.min(getTotalFloors(), 85);
@@ -201,12 +269,14 @@ function damageDragon(dmg) {
   if (dragonHp <= 0) {
     const reward = Math.max(80, Math.floor((getGps() * 45 + getClickPower() * 25) * (1 + state.skills.beacon * 0.5)));
     state.gold += reward;
+    state.stats.dragons += 1;
     spawnImpactSparks(dragonGroup.position, true);
     dragonActive = false;
     dragonGroup.visible = false;
     document.getElementById("boss-bar").classList.remove("active");
     dragonTimer = 42 + Math.random() * 18;
     playSound("ascend");
+    checkTrophies();
     showToast(`Dragon vaincu ! Butin : +${fmt(reward)} Or`);
     updateHUD(timeLabel);
   }
@@ -216,9 +286,7 @@ const crowGroup = new THREE.Group();
 const cMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.8 });
 const cBody = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 6), cMat); cBody.rotation.x = Math.PI / 2;
 const cWingL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.35), cMat); cWingL.position.x = -0.55;
-
-const cWingR = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.35), cMat);
-cWingR.position.x = 0.55;
+const cWingR = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.35), cMat); cWingR.position.x = 0.55;
 crowGroup.add(cBody, cWingL, cWingR);
 crowGroup.visible = false;
 scene.add(crowGroup);
@@ -246,9 +314,14 @@ function triggerAscensionBurst() {
   burstGeo.attributes.position.needsUpdate = true;
 }
 
-// --- CONTRÔLES SOURIS ---
+// --- CONTRÔLES SOURIS & ZOOM MOLETTE ---
 const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
-let isOrbiting = false, prevX = 0, camYaw = 0.5, smoothDist = 16, smoothTargetY = 3, timeLabel = "Jour";
+let isOrbiting = false, prevX = 0, camYaw = 0.5, zoomFactor = 1.0, smoothDist = 16, smoothTargetY = 3, timeLabel = "Jour";
+
+renderer.domElement.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  zoomFactor = Math.max(0.5, Math.min(2.2, zoomFactor + e.deltaY * 0.001));
+}, { passive: false });
 
 renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
 renderer.domElement.addEventListener("pointerdown", (e) => {
@@ -270,11 +343,13 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
   if (crowActive && raycaster.intersectObjects(crowGroup.children, true).length > 0) {
     const bonus = Math.max(25, Math.floor((getGps() * 25 + getClickPower() * 15) * (1 + state.skills.beacon * 0.5)));
     state.gold += bonus;
+    state.stats.crows += 1;
     spawnImpactSparks(crowGroup.position, true);
     playSound("crow");
     crowActive = false;
     crowGroup.visible = false;
     crowTimer = 22 + Math.random() * 15;
+    checkTrophies();
     showToast(`Corbeau intercepté : +${fmt(bonus)} Or !`);
     updateHUD(timeLabel);
     return;
@@ -284,9 +359,11 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     const h = HAMMERS[Math.min(state.hammerLevel, 3)], crit = Math.random() < h.crit;
     const gain = getClickPower() * (crit ? (state.hammerLevel >= 2 ? 5 : 4) : 1);
     state.gold += gain;
+    state.stats.clicks += 1;
     towerPulse = crit ? 1.08 : 1.045;
     spawnImpactSparks(hits[0].point, crit);
     playSound(crit ? "crit" : "hammer");
+    checkTrophies();
     if (crit) showToast(`COUP CRITIQUE ! +${fmt(gain)} Or`);
     updateHUD(timeLabel);
   }
@@ -344,6 +421,14 @@ function animate(now) {
   windowMat.emissiveIntensity = nightGlow * 1.3;
   windowMat.color.setHex(nightGlow > 0.3 ? 0xfef08a : 0x1e293b);
 
+  // Nuages & bannières au vent
+  clouds.forEach((c) => {
+    c.ang += c.speed * dt;
+    c.mesh.position.set(Math.cos(c.ang) * c.rad, c.baseY + Math.sin(now * 0.001 + c.ang) * 0.5, Math.sin(c.ang) * c.rad);
+    c.mesh.lookAt(0, c.baseY, 0);
+  });
+  banners.forEach((b) => { b.mesh.rotation.x = Math.sin(now * 0.004 + b.offset) * 0.16; });
+
   npcs.forEach((n) => {
     n.a += n.s * dt;
     n.mesh.position.set(Math.cos(n.a) * n.r, Math.abs(Math.sin(now * 0.008 + n.bob)) * 0.08, Math.sin(n.a) * n.r);
@@ -355,8 +440,9 @@ function animate(now) {
   towerPulse += (1 - towerPulse) * 0.16;
   towerGroup.scale.set(towerPulse, 1 + (towerPulse - 1) * 0.4, towerPulse);
 
+  const baseDist = Math.min(72, 14 + towerTopY * 0.72) * zoomFactor;
   smoothTargetY += (Math.min(towerTopY * 0.48, 36) - smoothTargetY) * 0.05;
-  smoothDist += (Math.min(72, 14 + towerTopY * 0.72) - smoothDist) * 0.05;
+  smoothDist += (baseDist - smoothDist) * 0.08;
   camera.position.set(Math.sin(camYaw) * smoothDist, smoothTargetY + smoothDist * 0.32, Math.cos(camYaw) * smoothDist);
   camera.lookAt(0, smoothTargetY, 0);
 
@@ -431,4 +517,3 @@ function animate(now) {
 
 requestAnimationFrame(animate);
 setInterval(saveGame, 5000);
-
