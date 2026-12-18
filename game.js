@@ -708,38 +708,33 @@ export function renderShop(callbacks) {
     list.appendChild(div);
   });
 }
+    document.getElementById("top-seals").textContent = state.seals;
+  document.getElementById("era-label").textContent = `Ère ${state.era + 1} • ${era.name} (×${getPrestigeMult().toFixed(1)}) • ${timeLabel}`;
+  document.getElementById("gold").innerHTML = `${fmt(state.gold)} Or <span style="color:#38bdf8;font-size:1.3rem;">• ${state.ether} ✨</span>`;
+  document.getElementById("gps").textContent = fmt(getGps()) + (dragonAttacking ? " (-50% Siège!)" : "");
+  document.getElementById("height-m").textContent = (12 + floors * 4).toLocaleString("fr-FR");
+  document.getElementById("click-val").textContent = combo.overheated ? "SURCHAUFFE" : fmt(getClickPower());
 
-export function updateHUD(timeLabel) {
-  checkRelicMilestone();
-
-  const hudTop = document.querySelector(".hud-top");
-  if (hudTop && !document.getElementById("quest-box")) {
-    hudTop.style.pointerEvents = "auto";
-    const box = document.createElement("div");
-    box.id = "quest-box";
-    box.style.cssText = "margin-top:8px;padding-top:7px;border-top:1px solid rgba(251,191,36,0.25);display:flex;flex-direction:column;gap:5px;font-size:0.76rem;";
-    box.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><span id="combo-text" style="font-weight:800;color:#fbbf24;min-width:125px;text-align:left;">Chaleur Forge ×1.0</span><div style="flex:1;height:6px;background:#1e293b;border-radius:99px;overflow:hidden;"><div id="combo-fill" style="height:100%;width:0%;background:#f59e0b;transition:width 0.08s linear;"></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span id="quest-title" style="color:#e2e8f0;font-weight:700;">Objectif</span><button id="quest-claim-btn" class="buy-btn" style="padding:3px 9px;font-size:0.73rem;min-width:auto;">0/1</button></div>`;
-    hudTop.appendChild(box);
-
-    document.getElementById("quest-claim-btn").addEventListener("click", () => {
-      const idx = state.questIndex || 0, q = QUESTS[idx % QUESTS.length], mult = Math.floor(idx / QUESTS.length) + 1;
-      if (q.val(state) < q.target * mult) return;
-      if (q.type === "gold") state.gold += q.reward * mult;
-      else if (q.type === "ether") state.ether += q.reward * mult;
-      else { state.seals += q.reward; state.totalSealsEarned += q.reward; }
-      state.questIndex = idx + 1;
-      playSound("ascend"); showToast(`Objectif accompli : ${q.label} !`); updateHUD(timeLabel);
-    });
+  const curH = HAMMERS[Math.min(state.hammerLevel, 3)];
+  document.getElementById("hammer-name").textContent = curH.name;
+  document.getElementById("hammer-desc").textContent = curH.desc;
+  const hBtn = document.getElementById("upgrade-hammer-btn");
+  if (state.hammerLevel >= 3) { hBtn.disabled = true; hBtn.textContent = "Max"; }
+  else {
+    const nH = HAMMERS[state.hammerLevel + 1];
+    hBtn.disabled = state.gold < nH.cost || state.ether < nH.etherCost;
+    hBtn.innerHTML = `${fmt(nH.cost)} Or<br><span style="color:#bae6fd;font-size:0.72rem;">+ ${nH.etherCost} Éther ✨</span>`;
   }
 
-  const qIdx = state.questIndex || 0, q = QUESTS[qIdx % QUESTS.length], mult = Math.floor(qIdx / QUESTS.length) + 1;
-  const curVal = Math.min(q.target * mult, q.val(state)), done = curVal >= q.target * mult;
-  const qTitle = document.getElementById("quest-title"), qBtn = document.getElementById("quest-claim-btn");
-  if (qTitle && qBtn) {
-    qTitle.textContent = `${q.title}${mult > 1 ? ` (Niv.${mult})` : ""}`;
-    qBtn.disabled = !done;
-    qBtn.textContent = done ? `Réclamer (${q.label})` : `${curVal} / ${q.target * mult}`;
-    qBtn.style.background = done ? "#16a34a" : "#334155";
-  }
+  state.items.forEach((it, i) => { const b = document.getElementById("buy-" + i); if (b) b.disabled = state.gold < getCost(it) || state.ether < getEtherCost(it); });
 
-  const era = currentEra(), floors = getTotalFloors();
+  const pend = getPendingPrestige(), pBtn = document.getElementById("prestige-btn"), pInfo = document.getElementById("prestige-info");
+  if (pend > 0) {
+    pBtn.disabled = false; pBtn.textContent = `Ascension (+${pend} Sceau${pend > 1 ? "x" : ""})`;
+    pInfo.textContent = "Dépense tes Sceaux dans l'Arbre d'Ascension en haut à gauche";
+  } else {
+    pBtn.disabled = true; pBtn.textContent = `Ascension (${floors}/35 étages)`;
+    pInfo.textContent = "Construis 35 étages pour débloquer l'Ère suivante";
+  }
+}
+
