@@ -4,8 +4,8 @@ const THREE = await import(threeUrl);
 import {
   state, HAMMERS, saveGame, playSound, currentEra, getTotalFloors,
   getGps, getClickPower, fmt, showToast, initUI, renderShop, updateHUD, checkTrophies,
-  spells, tickSpells, registerHammerHit, setDragonAttacking, getRelicBonus
-} from "./game.js?v=8";
+  spells, tickSpells, registerHammerHit, setDragonAttacking, getRelicBonus, getEnchantLevel
+} from "./game.js?v=10";
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -316,7 +316,7 @@ let banners = [];
 let crystalMesh = null;
 const windowMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0xfbbf24, emissiveIntensity: 0 });
 
-function rebuildTower3D(withPulse = false) {
+function (withPulse = false) {
   if (withPulse) towerPulse = 1.06;
   const era = currentEra();
   beaconLight.color.setHex(era.glow);
@@ -536,6 +536,17 @@ function spawnDragon() {
   dragonHp = dragonMaxHp;
   dragonGroup.visible = true;
   document.getElementById("boss-bar").classList.add("active");
+    const isLeviathan = (state.stats.dragons + 1) % 5 === 0;
+  dragonGroup.scale.setScalar(isLeviathan ? 1.85 : 1.0);
+  dScaleMat.color.setHex(isLeviathan ? 0x581c87 : 0xb91c1c);
+  if (isLeviathan) {
+    dragonMaxHp = Math.floor(dragonMaxHp * 2.4);
+    dragonHp = dragonMaxHp;
+    document.querySelector(".boss-title span").textContent = "⚠️ LÉVIATHAN ASTRAL ATTAQUE !";
+  } else {
+    document.querySelector(".boss-title span").textContent = "Dragon de Braise attaque !";
+  }
+
   updateBossUI();
   showToast("Alerte ! Un Dragon de Braise assiège la tour !");
 }
@@ -559,6 +570,10 @@ function damageDragon(dmg) {
     const reward = Math.max(80, Math.floor((getGps() * 45 + getClickPower() * 25) * (1 + state.skills.beacon * 0.5)));
     state.gold += reward;
     state.stats.dragons += 1;
+        if (state.stats.dragons % 5 === 0) {
+      state.seals += 1; state.totalSealsEarned += 1;
+      showToast("LÉVIATHAN TERRASSÉ ! +1 Sceau d'Ascension obtenu !");
+    }
     spawnImpactSparks(dragonGroup.position, true);
     dragonActive = false;
     dragonGroup.visible = false;
@@ -568,6 +583,14 @@ function damageDragon(dmg) {
     checkTrophies();
     showToast(`Dragon vaincu ! Butin : +${fmt(reward)} Or`);
     updateHUD(timeLabel);
+      const shipObj = towerGroup.getObjectByName("royalShip");
+  if (shipObj) {
+    const sailing = (state.expeditionEnd || 0) > Date.now();
+    shipObj.position.x += ((sailing ? 48 : 16.5) - shipObj.position.x) * 0.02;
+    shipObj.position.y = -2.1 + Math.sin(now * 0.003) * 0.15;
+  }
+
+    
   }
 }
 
@@ -885,19 +908,29 @@ function animate(now) {
       sparks.push({ mesh: fm, vel: toTower, life: 0.38 });
     }
 
-    if ((guardCd -= dt) <= 0 && guardMeshes.length > 0) {
+        if ((guardCd -= dt) <= 0 && (guardMeshes.length > 0 || (state.items[3]?.count || 0) > 0)) {
       guardCd = 0.7;
-      const sh = guardMeshes[Math.floor(Math.random() * guardMeshes.length)];
-      const start = sh.position.clone().add(new THREE.Vector3(0, 0.8, 0));
-      const m = new THREE.Mesh(arrowGeo, arrowMat);
-      m.position.copy(start);
-      m.lookAt(dragonGroup.position);
-      scene.add(m);
-      arrows.push({ mesh: m, start, target: dragonGroup.position.clone(), progress: 0 });
-      playSound("arrow");
-      damageDragon(guardMeshes.length * 2.5);
+      const catCount = Math.min(8, state.items[3]?.count || 0);
+      const runeMult = 1 + getEnchantLevel("runeGuard") * 0.5;
+      if (guardMeshes.length > 0) {
+        const sh = guardMeshes[Math.floor(Math.random() * guardMeshes.length)];
+        const start = sh.position.clone().add(new THREE.Vector3(0, 0.8, 0));
+        const m = new THREE.Mesh(arrowGeo, arrowMat);
+        m.position.copy(start); m.lookAt(dragonGroup.position); scene.add(m);
+        arrows.push({ mesh: m, start, target: dragonGroup.position.clone(), progress: 0 });
+        playSound("arrow");
+        damageDragon(guardMeshes.length * 2.5 * runeMult);
+      }
+      if (catCount > 0) {
+        const bStart = new THREE.Vector3((Math.random() - 0.5) * 6, 1.2, (Math.random() - 0.5) * 6);
+        const bm = new THREE.Mesh(meteorGeo, meteorMat);
+        bm.scale.setScalar(0.5); bm.position.copy(bStart); scene.add(bm);
+        arrows.push({ mesh: bm, start: bStart, target: dragonGroup.position.clone(), progress: 0 });
+        damageDragon(catCount * 14 * runeMult);
+      }
     }
   }
+
 
   if (!crowActive) {
     if ((crowTimer -= dt) <= 0) {
