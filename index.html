@@ -61,8 +61,10 @@
   <div class="hint">Clic gauche : marteau / dragon / corbeaux • Clic droit maintenu : tourner la caméra</div>
   <button class="reset-btn" id="reset-btn">Réinitialiser</button>
 
-  <script type="module" src="scene3d.js?v=2"></script>
+  <script type="module">
+    const v = Date.now();
+    document.querySelector('link[rel="stylesheet"]').href = "style.css?v=" + v;
+    import("./scene3d.js?v=" + v);
+  </script>
 </body>
 </html>
-
-
