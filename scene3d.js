@@ -1,4 +1,6 @@
-import * as THREE from "three";
+const threeUrl = "https://" + "cdn.jsdelivr.net" + "/npm/three@0.160.0/build/three.module.js";
+const THREE = await import(threeUrl);
+
 import {
   state, HAMMERS, saveGame, playSound, currentEra, getTotalFloors,
   getGps, getClickPower, fmt, showToast, initUI, renderShop, updateHUD
@@ -13,11 +15,12 @@ document.body.appendChild(renderer.domElement);
 
 function applyHammerCursor(swing = false) {
   const h = HAMMERS[Math.min(state.hammerLevel, HAMMERS.length - 1)];
-  const svg = `<svg xmlns="http://w3.org" width="28" height="28" viewBox="0 0 32 32">...
-
+  const ns = "http://" + "www.w3.org" + "/2000/svg";
+  const svg = `<svg xmlns="${ns}" width="28" height="28" viewBox="0 0 32 32"><g transform="rotate(${swing ? -55 : -15} 16 16)"><rect x="14" y="11" width="4" height="17" rx="1.5" fill="#92400e" stroke="#451a03" stroke-width="1.2"/><rect x="6" y="5" width="20" height="8" rx="2" fill="${h.head}" stroke="${h.stroke}" stroke-width="1.5"/></g></svg>`;
   renderer.domElement.style.cursor = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}") 8 8, pointer`;
 }
 applyHammerCursor(false);
+
 
 const ambientLight = new THREE.AmbientLight(0x94a3b8, 1.1);
 const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
