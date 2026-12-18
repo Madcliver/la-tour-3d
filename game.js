@@ -55,7 +55,7 @@ export const TROPHIES = [
 ];
 
 export const defaultState = () => ({
-  gold: 0, ether: 0, era: 0, seals: 0, totalSealsEarned: 0, hammerLevel: 0, transmuteCount: 0, enchants: { runeGold: 0, runeClick: 0, runeCool: 0, runeGuard: 0 },
+  gold: 0, ether: 0, era: 0, seals: 0, totalSealsEarned: 0, hammerLevel: 0, transmuteCount: 0, expeditionEnd: 0, enchants: { runeGold: 0, runeClick: 0, runeCool: 0, runeGuard: 0 },
   questIndex: 0, relics: [], nextRelicFloor: 10,
   lastSaveTime: Date.now(), unlockedTrophies: [],
   stats: { clicks: 0, dragons: 0, crows: 0, spells: 0 },
@@ -85,6 +85,7 @@ export let state = (() => {
             stats: { ...def.stats, ...(p.stats || {}) },
       skills: { ...def.skills, ...(p.skills || {}) },
       transmuteCount: p.transmuteCount || 0,
+      expeditionEnd: p.expeditionEnd || 0,
       enchants: { runeGold: 0, runeClick: 0, runeCool: 0, runeGuard: 0, ...(p.enchants || {}) }
     };
 
@@ -170,6 +171,33 @@ export function tickSpells(dt) {
     mBtn.disabled = spells.meteorCd > 0;
     mBtn.textContent = spells.meteorCd > 0 ? `Météores (${Math.ceil(spells.meteorCd)}s)` : "Pluie de Météores";
   }
+}
+// --- MUSIQUE D'AMBIANCE PROCÉDURALE (WEBAUDIO) ---
+let musicTimer = 0, musicStep = 0;
+const PEACE_NOTES = [220, 261.6, 329.6, 293.7, 392, 329.6, 261.6, 293.7]; // La mineur / Dorien calme
+const BOSS_NOTES = [146.8, 174.6, 220, 164.8, 146.8, 196, 220, 246.9];    // Ré mineur tendu
+
+export function tickMusic(dt) {
+  if (!soundEnabled || !audioCtx || audioCtx.state !== "running") return;
+  const tempo = dragonAttacking ? 0.34 : 0.68;
+  if ((musicTimer -= dt) > 0) return;
+  musicTimer = tempo;
+
+  const scale = dragonAttacking ? BOSS_NOTES : PEACE_NOTES;
+  const freq = scale[musicStep % scale.length];
+  musicStep++;
+
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = dragonAttacking ? "triangle" : "sine";
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(dragonAttacking ? 0.045 : 0.032, now + 0.06);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + tempo * 1.4);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + tempo * 1.5);
 }
 
 let audioCtx = null, soundEnabled = true;
@@ -311,6 +339,40 @@ export function initUI(callbacks) {
     document.getElementById("close-trophy-btn").addEventListener("click", () => modal.classList.remove("open"));
     modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
   }
+
+    // Bouton Expédition Maritime (débloqué dès l'Ère 2)
+  if (topControls && !document.getElementById("expedition-btn")) {
+    const eBtn = document.createElement("button");
+    eBtn.id = "expedition-btn";
+    eBtn.className = "icon-btn";
+    eBtn.style.borderColor = "#38bdf8";
+    eBtn.textContent = "Expédition ⛵";
+    topControls.appendChild(eBtn);
+
+    eBtn.addEventListener("click", () => {
+      if (state.era < 1) { showToast("Atteins l'Ère 2 (Marbre Solaire) pour débloquer le Galion !"); return; }
+      const now = Date.now();
+      if (state.expeditionEnd > now) return;
+      if (state.expeditionEnd > 0 && state.expeditionEnd <= now) {
+        // Récolter le butin de l'expédition terminée
+        state.expeditionEnd = 0;
+        const etherFound = 3 + state.era * 2;
+        const goldFound = Math.max(1500, Math.floor(getGps() * 90));
+        state.ether += etherFound;
+        state.gold += goldFound;
+        playSound("ascend");
+        showToast(`Le Galion revient ! +${fmt(goldFound)} Or et +${etherFound} Éther ✨ !`);
+        updateHUD("Jour");
+        return;
+      }
+      // Lancer une expédition de 90 secondes
+      state.expeditionEnd = now + 90 * 1000;
+      playSound("buy");
+      showToast("Le Galion lève l'ancre pour 90 secondes !");
+      updateHUD("Jour");
+    });
+  }
+
   // Injection de l'Atelier d'Alchimie & Transmutation
   if (topControls && !document.getElementById("open-alchemy-btn")) {
     const aBtn = document.createElement("button");
@@ -549,6 +611,15 @@ export function updateHUD(timeLabel) {
     qBtn.disabled = !done;
     qBtn.textContent = done ? `Réclamer (${q.label})` : `${curVal} / ${q.target * mult}`;
     qBtn.style.background = done ? "#16a34a" : "#334155";
+  }
+
+    const eBtn = document.getElementById("expedition-btn");
+  if (eBtn) {
+    const rem = Math.ceil(((state.expeditionEnd || 0) - Date.now()) / 1000);
+    if (state.era < 1) eBtn.textContent = "Expédition (Ère 2)";
+    else if (rem > 0) eBtn.textContent = `En mer (${rem}s) ⛵`;
+    else if (state.expeditionEnd > 0) { eBtn.textContent = "Récolter Butin ⛵ !"; eBtn.style.background = "#16a34a"; }
+    else { eBtn.textContent = "Expédition ⛵"; eBtn.style.background = ""; }
   }
 
   const era = currentEra(), floors = getTotalFloors();
