@@ -96,6 +96,18 @@ export const QUESTS = [
   { title: "Citadelle de 100 étages", target: 100, val: (s) => getTotalFloors(s), type: "seals", reward: 5, label: "+5 Sceaux" }
 ];
 
+export const RELICS = [
+  { id: "sharp", name: "Enclume Runique", desc: "+35% de gain au marteau", stat: "click", val: 0.35 },
+  { id: "mine", name: "Filon d'Or Pur", desc: "+30% de production d'Or/s", stat: "gps", val: 0.30 },
+  { id: "crit", name: "Œil du Faucon", desc: "+8% de chance de Coup Critique", stat: "crit", val: 0.08 },
+  { id: "greed", name: "Couronne d'Avarice", desc: "+45% de butin sur Corbeaux & Dragons", stat: "loot", val: 0.45 },
+  { id: "discount", name: "Plan du Maçon", desc: "-6% sur le coût de tous les étages", stat: "cost", val: 0.06 },
+  { id: "combo", name: "Cœur de Braise", desc: "+25% d'efficacité du Combo de Forge", stat: "combo", val: 0.25 }
+];
+
+export const getRelicBonus = (stat) => (state.relics || []).filter((id) => RELICS.find((r) => r.id === id)?.stat === stat).reduce((s, id) => s + RELICS.find((r) => r.id === id).val, 0);
+
+
 export const combo = { value: 0, delay: 0 };
 export const getComboMult = () => 1 + (combo.value / 100) * 4; // ×1.0 jusqu'à ×5.0
 export function registerHammerHit() {
@@ -115,7 +127,7 @@ export function tickSpells(dt) {
     const m = getComboMult();
     cTxt.textContent = combo.value >= 95 ? `COMBO MAX ×${m.toFixed(1)}` : `Combo Forge ×${m.toFixed(1)}`;
     cFill.style.background = combo.value >= 75 ? "linear-gradient(90deg,#f59e0b,#38bdf8)" : "linear-gradient(90deg,#d97706,#fbbf24)";
-  }
+    }
 
   if (spells.frenzyTimer > 0) spells.frenzyTimer = Math.max(0, spells.frenzyTimer - dt);
   if (spells.frenzyCd > 0) spells.frenzyCd = Math.max(0, spells.frenzyCd - dt);
@@ -152,7 +164,7 @@ export function playSound(type) {
     o.connect(g).connect(audioCtx.destination);
     o.start(now + del); o.stop(now + del + d + 0.01);
   };
-  const pitch = 1 + (combo.value / 100) * 0.65; // Le son monte avec le combo !
+  const pitch = 1 + (combo.value / 100) * 0.65;
   if (type === "hammer") tone(230 * pitch, 65 * pitch, 0.11, "sine", 0.18);
   else if (type === "crit") tone(540 * pitch, 140 * pitch, 0.12, "triangle", 0.26);
   else if (type === "buy") { tone(523, null, 0.22, "triangle", 0.15, 0); tone(659, null, 0.25, "triangle", 0.15, 0.06); }
@@ -166,11 +178,10 @@ export const currentEra = () => ERAS[state.era % ERAS.length];
 export const getTotalFloors = (s = state) => s.items.reduce((sum, it) => sum + it.count * it.floors, 0);
 export const getTrophyMult = () => 1 + state.unlockedTrophies.length * 0.10;
 export const getFrenzyMult = () => (spells.frenzyTimer > 0 ? 3 : 1);
-export const getPrestigeMult = () => (1 + state.totalSealsEarned * 0.25) * (1 + state.skills.alchemy * 0.4) * getTrophyMult() * getFrenzyMult();
-export const getCost = (it) => Math.max(1, Math.floor(it.baseCost * Math.pow(1.16, it.count) * Math.pow(0.92, state.skills.architect)));
+export const getPrestigeMult = () => (1 + state.totalSealsEarned * 0.25) * (1 + state.skills.alchemy * 0.4) * getTrophyMult() * getFrenzyMult() * (1 + getRelicBonus("gps"));
+export const getCost = (it) => Math.max(1, Math.floor(it.baseCost * Math.pow(1.16, it.count) * Math.pow(0.92, state.skills.architect) * Math.max(0.4, 1 - getRelicBonus("cost"))));
 export const getGps = () => state.items.reduce((sum, it) => sum + it.prod * it.count, 0) * getPrestigeMult();
-export const getClickPower = () => Math.max(1, Math.floor((1 + getGps() * 0.12) * HAMMERS[Math.min(state.hammerLevel, 3)].mult * (1 + state.skills.titan * 0.6) * getPrestigeMult() * getComboMult()));
-
+export const getClickPower = () => Math.max(1, Math.floor((1 + getGps() * 0.12) * HAMMERS[Math.min(state.hammerLevel, 3)].mult * (1 + state.skills.titan * 0.6) * getPrestigeMult() * (1 + (combo.value / 100) * 4 * (1 + getRelicBonus("combo"))) * (1 + getRelicBonus("click"))));
 export const getPendingPrestige = () => getTotalFloors() < 25 ? 0 : Math.floor((getTotalFloors() - 15) / 10);
 
 export function fmt(n) {
@@ -218,6 +229,44 @@ function applyOfflineProgress() {
   state.lastSaveTime = Date.now();
 }
 
+export function checkRelicMilestone() {
+  const floors = getTotalFloors();
+  const next = state.nextRelicFloor || 10;
+  if (floors < next || document.getElementById("relic-choice-modal")?.classList.contains("open")) return;
+
+  let modal = document.getElementById("relic-choice-modal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "relic-choice-modal";
+    modal.className = "modal-backdrop";
+    modal.innerHTML = `<div class="tree-modal" style="max-width:640px;"><div class="tree-header"><h2>Coffre de Relique (Palier ${next} étages !)</h2><span class="seals-pill">Choisis 1 Relique permanente</span></div><div class="tree-grid" id="relic-choices" style="grid-template-columns:repeat(3,1fr);"></div></div>`;
+    document.body.appendChild(modal);
+  } else {
+    modal.querySelector("h2").textContent = `Coffre de Relique (Palier ${next} étages !)`;
+  }
+
+  const pool = [...RELICS].sort(() => Math.random() - 0.5).slice(0, 3);
+  const grid = document.getElementById("relic-choices");
+  grid.innerHTML = "";
+  pool.forEach((rel) => {
+    const owned = (state.relics || []).filter((id) => id === rel.id).length;
+    const card = document.createElement("div");
+    card.className = "skill-node unlocked";
+    card.innerHTML = `<div><div class="skill-level">Possédée : ×${owned}</div><h3>${rel.name}</h3><p>${rel.desc}</p></div><button class="skill-buy-btn">Choisir cette Relique</button>`;
+    card.querySelector("button").addEventListener("click", () => {
+      if (!state.relics) state.relics = [];
+      state.relics.push(rel.id);
+      state.nextRelicFloor = next + 10;
+      modal.classList.remove("open");
+      playSound("ascend");
+      showToast(`Relique obtenue : ${rel.name} !`);
+      updateHUD("Jour");
+    });
+    grid.appendChild(card);
+  });
+  modal.classList.add("open");
+}
+
 export function initUI(callbacks) {
   applyOfflineProgress();
 
@@ -240,7 +289,6 @@ export function initUI(callbacks) {
     modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
   }
 
-  // Barre de sorts actifs en bas au centre
   if (!document.getElementById("spell-bar")) {
     const bar = document.createElement("div");
     bar.id = "spell-bar";
@@ -309,6 +357,7 @@ export function initUI(callbacks) {
     state.totalSealsEarned += pend;
     state.era += 1;
     state.gold = 0;
+    state.nextRelicFloor = 10;
     state.items.forEach(it => it.count = 0);
     callbacks.onTowerChange(false);
     renderShop(callbacks);
@@ -389,23 +438,15 @@ export function renderShop(callbacks) {
 }
 
 export function updateHUD(timeLabel) {
-  // Crée la barre de Combo et le bandeau de Quête une seule fois sous le compteur d'Or
+  checkRelicMilestone();
+
   const hudTop = document.querySelector(".hud-top");
   if (hudTop && !document.getElementById("quest-box")) {
     hudTop.style.pointerEvents = "auto";
     const box = document.createElement("div");
     box.id = "quest-box";
     box.style.cssText = "margin-top:8px;padding-top:7px;border-top:1px solid rgba(251,191,36,0.25);display:flex;flex-direction:column;gap:5px;font-size:0.76rem;";
-    box.innerHTML = `
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span id="combo-text" style="font-weight:800;color:#fbbf24;min-width:115px;text-align:left;">Combo Forge ×1.0</span>
-        <div style="flex:1;height:6px;background:#1e293b;border-radius:99px;overflow:hidden;"><div id="combo-fill" style="height:100%;width:0%;background:#f59e0b;transition:width 0.08s linear;"></div></div>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <span id="quest-title" style="color:#e2e8f0;font-weight:700;">Objectif</span>
-        <button id="quest-claim-btn" class="buy-btn" style="padding:3px 9px;font-size:0.73rem;min-width:auto;">0/1</button>
-      </div>
-    `;
+    box.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><span id="combo-text" style="font-weight:800;color:#fbbf24;min-width:115px;text-align:left;">Combo Forge ×1.0</span><div style="flex:1;height:6px;background:#1e293b;border-radius:99px;overflow:hidden;"><div id="combo-fill" style="height:100%;width:0%;background:#f59e0b;transition:width 0.08s linear;"></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span id="quest-title" style="color:#e2e8f0;font-weight:700;">Objectif</span><button id="quest-claim-btn" class="buy-btn" style="padding:3px 9px;font-size:0.73rem;min-width:auto;">0/1</button></div>`;
     hudTop.appendChild(box);
 
     document.getElementById("quest-claim-btn").addEventListener("click", () => {
@@ -439,7 +480,6 @@ export function updateHUD(timeLabel) {
   document.getElementById("gps").textContent = fmt(getGps());
   document.getElementById("height-m").textContent = (12 + floors * 4).toLocaleString("fr-FR");
   document.getElementById("click-val").textContent = fmt(getClickPower());
-
 
   const curH = HAMMERS[Math.min(state.hammerLevel, 3)];
   document.getElementById("hammer-name").textContent = curH.name;
