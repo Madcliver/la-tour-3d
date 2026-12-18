@@ -25,10 +25,12 @@ export const TROPHIES = [
   { id: "f10", name: "Premier Donjon", desc: "Atteindre 10 étages", check: (s) => getTotalFloors(s) >= 10 },
   { id: "f25", name: "Tour des Nuages", desc: "Atteindre 25 étages", check: (s) => getTotalFloors(s) >= 25 },
   { id: "f60", name: "Flèche Céleste", desc: "Atteindre 60 étages", check: (s) => getTotalFloors(s) >= 60 },
+  { id: "f100", name: "Citadelle Titanesque", desc: "Atteindre 100 étages", check: (s) => getTotalFloors(s) >= 100 },
   { id: "c100", name: "Apprenti Forgeron", desc: "Donner 100 coups de marteau", check: (s) => s.stats.clicks >= 100 },
   { id: "h3", name: "Maître du Mithril", desc: "Forger le Marteau en Mithril", check: (s) => s.hammerLevel >= 3 },
   { id: "d1", name: "Tueur de Dragon", desc: "Vaincre un Dragon de Braise", check: (s) => s.stats.dragons >= 1 },
   { id: "cr3", name: "Chasseur d'Augures", desc: "Attraper 3 Corbeaux Dorés", check: (s) => s.stats.crows >= 3 },
+  { id: "sp5", name: "Archimage de Guerre", desc: "Lancer 5 sorts actifs", check: (s) => s.stats.spells >= 5 },
   { id: "e1", name: "Ascensionné", desc: "Accomplir une Ascension", check: (s) => s.era >= 1 }
 ];
 
@@ -36,12 +38,14 @@ export const defaultState = () => ({
   gold: 0, era: 0, seals: 0, totalSealsEarned: 0, hammerLevel: 0,
   lastSaveTime: Date.now(),
   unlockedTrophies: [],
-  stats: { clicks: 0, dragons: 0, crows: 0 },
+  stats: { clicks: 0, dragons: 0, crows: 0, spells: 0 },
   skills: { alchemy: 0, titan: 0, architect: 0, beacon: 0 },
   items: [
     { id: "mason", name: "Étage de Garde", desc: "+1 étage • +1 villageois • +1 Or/s", baseCost: 15, prod: 1, count: 0, floors: 1 },
     { id: "turret", name: "Échauguette & Guet", desc: "+1 étage • +1 garde archer • +6 Or/s", baseCost: 110, prod: 6, count: 0, floors: 1 },
-    { id: "observatory", name: "Flèche d'Alchimiste", desc: "+2 étages • +40 Or/s", baseCost: 850, prod: 40, count: 0, floors: 2 }
+    { id: "observatory", name: "Flèche d'Alchimiste", desc: "+2 étages • +40 Or/s", baseCost: 850, prod: 40, count: 0, floors: 2 },
+    { id: "catapult", name: "Catapulte Royale", desc: "+3 étages • +260 Or/s", baseCost: 6500, prod: 260, count: 0, floors: 3 },
+    { id: "sanctuary", name: "Sanctuaire des Sceaux", desc: "+5 étages • +1 800 Or/s", baseCost: 48000, prod: 1800, count: 0, floors: 5 }
   ]
 });
 
@@ -50,12 +54,18 @@ export let state = (() => {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaultState();
     const p = JSON.parse(raw);
+    const def = defaultState();
+    const mergedItems = def.items.map((dIt) => {
+      const saved = (p.items || []).find((x) => x.id === dIt.id);
+      return saved ? { ...dIt, count: saved.count || 0 } : dIt;
+    });
     return {
-      ...defaultState(),
+      ...def,
       ...p,
+      items: mergedItems,
       unlockedTrophies: p.unlockedTrophies || [],
-      stats: { ...defaultState().stats, ...(p.stats || {}) },
-      skills: { ...defaultState().skills, ...(p.skills || {}) }
+      stats: { ...def.stats, ...(p.stats || {}) },
+      skills: { ...def.skills, ...(p.skills || {}) }
     };
   } catch {
     return defaultState();
@@ -70,6 +80,44 @@ export function resetState() {
 export function saveGame() {
   state.lastSaveTime = Date.now();
   localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+}
+
+// --- SORTS ACTIFS (ÉTAT TEMPORAIRE) ---
+export const spells = {
+  frenzyTimer: 0,
+  frenzyCd: 0,
+  meteorCd: 0
+};
+
+export function tickSpells(dt) {
+  if (spells.frenzyTimer > 0) spells.frenzyTimer = Math.max(0, spells.frenzyTimer - dt);
+  if (spells.frenzyCd > 0) spells.frenzyCd = Math.max(0, spells.frenzyCd - dt);
+  if (spells.meteorCd > 0) spells.meteorCd = Math.max(0, spells.meteorCd - dt);
+
+  const fBtn = document.getElementById("spell-frenzy-btn");
+  if (fBtn) {
+    if (spells.frenzyTimer > 0) {
+      fBtn.disabled = true;
+      fBtn.textContent = `Frénésie ×3 (${Math.ceil(spells.frenzyTimer)}s)`;
+    } else if (spells.frenzyCd > 0) {
+      fBtn.disabled = true;
+      fBtn.textContent = `Frénésie (${Math.ceil(spells.frenzyCd)}s)`;
+    } else {
+      fBtn.disabled = false;
+      fBtn.textContent = "Frénésie ×3 (15s)";
+    }
+  }
+
+  const mBtn = document.getElementById("spell-meteor-btn");
+  if (mBtn) {
+    if (spells.meteorCd > 0) {
+      mBtn.disabled = true;
+      mBtn.textContent = `Météores (${Math.ceil(spells.meteorCd)}s)`;
+    } else {
+      mBtn.disabled = false;
+      mBtn.textContent = "Pluie de Météores";
+    }
+  }
 }
 
 // --- AUDIO ---
@@ -97,6 +145,7 @@ export function playSound(type) {
   else if (type === "buy") { tone(523, null, 0.22, "triangle", 0.15, 0); tone(659, null, 0.25, "triangle", 0.15, 0.06); }
   else if (type === "crow") { tone(880, 620, 0.09, "sawtooth", 0.11, 0); tone(940, 660, 0.09, "sawtooth", 0.11, 0.11); }
   else if (type === "arrow") tone(680, 320, 0.07, "sine", 0.05);
+  else if (type === "meteor") { tone(190, 42, 0.55, "sawtooth", 0.25, 0); tone(140, 35, 0.6, "triangle", 0.22, 0.12); }
   else if (type === "ascend") [392, 494, 587, 784].forEach((f, i) => tone(f, null, 0.4, "triangle", 0.16, i * 0.08));
 }
 
@@ -104,7 +153,8 @@ export function playSound(type) {
 export const currentEra = () => ERAS[state.era % ERAS.length];
 export const getTotalFloors = (s = state) => s.items.reduce((sum, it) => sum + it.count * it.floors, 0);
 export const getTrophyMult = () => 1 + state.unlockedTrophies.length * 0.10;
-export const getPrestigeMult = () => (1 + state.totalSealsEarned * 0.25) * (1 + state.skills.alchemy * 0.4) * getTrophyMult();
+export const getFrenzyMult = () => (spells.frenzyTimer > 0 ? 3 : 1);
+export const getPrestigeMult = () => (1 + state.totalSealsEarned * 0.25) * (1 + state.skills.alchemy * 0.4) * getTrophyMult() * getFrenzyMult();
 export const getCost = (it) => Math.max(1, Math.floor(it.baseCost * Math.pow(1.16, it.count) * Math.pow(0.92, state.skills.architect)));
 export const getGps = () => state.items.reduce((sum, it) => sum + it.prod * it.count, 0) * getPrestigeMult();
 export const getClickPower = () => Math.max(1, Math.floor((1 + getGps() * 0.12) * HAMMERS[Math.min(state.hammerLevel, 3)].mult * (1 + state.skills.titan * 0.6) * getPrestigeMult()));
@@ -146,7 +196,7 @@ function applyOfflineProgress() {
   const elapsedSec = Math.min(8 * 3600, Math.floor((Date.now() - state.lastSaveTime) / 1000));
   const gps = getGps();
   if (elapsedSec >= 30 && gps > 0) {
-    const earned = Math.floor(gps * elapsedSec * 0.75); // 75% de rendement hors ligne
+    const earned = Math.floor(gps * elapsedSec * 0.75);
     if (earned > 0) {
       state.gold += earned;
       setTimeout(() => showToast(`Absence (${Math.floor(elapsedSec / 60)} min) : +${fmt(earned)} Or récoltés !`), 700);
@@ -155,11 +205,9 @@ function applyOfflineProgress() {
   state.lastSaveTime = Date.now();
 }
 
-// --- INTERFACE & MODALES ---
 export function initUI(callbacks) {
   applyOfflineProgress();
 
-  // Injection dynamique du bouton et de la modale Trophées
   const topControls = document.querySelector(".top-controls");
   if (topControls && !document.getElementById("open-trophies-btn")) {
     const btn = document.createElement("button");
@@ -177,6 +225,35 @@ export function initUI(callbacks) {
     btn.addEventListener("click", () => { renderTrophies(); modal.classList.add("open"); });
     document.getElementById("close-trophy-btn").addEventListener("click", () => modal.classList.remove("open"));
     modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+  }
+
+  // Barre de sorts actifs en bas au centre
+  if (!document.getElementById("spell-bar")) {
+    const bar = document.createElement("div");
+    bar.id = "spell-bar";
+    bar.style.cssText = "position:fixed;bottom:48px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:25;";
+    bar.innerHTML = `<button id="spell-frenzy-btn" class="buy-btn" style="background:linear-gradient(135deg,#d97706,#ea580c);padding:9px 14px;border:1px solid #fde047;">Frénésie ×3 (15s)</button><button id="spell-meteor-btn" class="buy-btn" style="background:linear-gradient(135deg,#dc2626,#7e22ce);padding:9px 14px;border:1px solid #f43f5e;">Pluie de Météores</button>`;
+    document.body.appendChild(bar);
+
+    document.getElementById("spell-frenzy-btn").addEventListener("click", () => {
+      if (spells.frenzyCd > 0 || spells.frenzyTimer > 0) return;
+      spells.frenzyTimer = 15;
+      spells.frenzyCd = 45;
+      state.stats.spells += 1;
+      playSound("ascend");
+      checkTrophies();
+      showToast("FRÉNÉSIE DU FORGERON ! Production & Clics ×3 pendant 15s !");
+      if (callbacks.onFrenzyStart) callbacks.onFrenzyStart();
+    });
+
+    document.getElementById("spell-meteor-btn").addEventListener("click", () => {
+      if (spells.meteorCd > 0) return;
+      spells.meteorCd = 60;
+      state.stats.spells += 1;
+      playSound("meteor");
+      checkTrophies();
+      if (callbacks.onCastMeteor) callbacks.onCastMeteor();
+    });
   }
 
   document.getElementById("sound-btn").addEventListener("click", (e) => {
@@ -303,7 +380,7 @@ export function updateHUD(timeLabel) {
   document.getElementById("top-seals").textContent = state.seals;
   document.getElementById("era-label").textContent = `Ère ${state.era + 1} • ${era.name} (×${getPrestigeMult().toFixed(1)}) • ${timeLabel}`;
   document.getElementById("gold").textContent = fmt(state.gold) + " Or";
-  document.getElementById("gps").textContent = getGps().toFixed(1);
+  document.getElementById("gps").textContent = fmt(getGps());
   document.getElementById("height-m").textContent = (12 + floors * 4).toLocaleString("fr-FR");
   document.getElementById("click-val").textContent = fmt(getClickPower());
 
