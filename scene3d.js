@@ -529,14 +529,15 @@ scene.add(dragonGroup);
 let dragonActive = false, dragonAngle = 0, dragonHp = 100, dragonMaxHp = 100, dragonTimer = 28, guardCd = 0, breathCd = 0;
 
 function spawnDragon() {
-  setDragonAttacking(true);
   dragonActive = true;
   dragonAngle = 0;
   dragonMaxHp = Math.floor((60 + Math.max(1, getTotalFloors()) * 18) * (1 + state.era * 0.6));
   dragonHp = dragonMaxHp;
   dragonGroup.visible = true;
   document.getElementById("boss-bar").classList.add("active");
-    const isLeviathan = (state.stats.dragons + 1) % 5 === 0;
+  setDragonAttacking(true);
+
+  const isLeviathan = (state.stats.dragons + 1) % 5 === 0;
   dragonGroup.scale.setScalar(isLeviathan ? 1.85 : 1.0);
   dScaleMat.color.setHex(isLeviathan ? 0x581c87 : 0xb91c1c);
   if (isLeviathan) {
@@ -548,8 +549,9 @@ function spawnDragon() {
   }
 
   updateBossUI();
-  showToast("Alerte ! Un Dragon de Braise assiège la tour !");
+  showToast(isLeviathan ? "ALERTE MAXIMALE ! Un Léviathan Astral assiège la tour !" : "Alerte ! Un Dragon de Braise assiège la tour !");
 }
+
 
 function updateBossUI() {
   if (!dragonActive) return;
