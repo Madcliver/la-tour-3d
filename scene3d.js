@@ -123,12 +123,33 @@ const fireflyMat = new THREE.PointsMaterial({ color: 0xfde047, size: 0.24, trans
 scene.add(new THREE.Points(fireflyGeo, fireflyMat));
 
 // --- COLLINE, REMPART, PONT-LEVIS & FORÊT ---
+// --- OCÉAN ANIMÉ, PLAGE DE SABLE & ÎLE ---
+const oceanGeo = new THREE.PlaneGeometry(420, 420, 48, 48);
+oceanGeo.rotateX(-Math.PI / 2);
+const oceanMat = new THREE.MeshStandardMaterial({
+  color: 0x0284c7, roughness: 0.22, metalness: 0.55, flatShading: true
+});
+const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+oceanMesh.position.y = -2.6;
+oceanMesh.receiveShadow = true;
+scene.add(oceanMesh);
+
+// Plage de sable doré autour de l'île
+const beach = new THREE.Mesh(
+  new THREE.CylinderGeometry(14.8, 18.2, 1.4, 36),
+  new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.9 })
+);
+beach.position.y = -2.35;
+beach.receiveShadow = true;
+scene.add(beach);
+
 const hill = new THREE.Mesh(
-  new THREE.CylinderGeometry(7.5, 15.5, 3.8, 36),
+  new THREE.CylinderGeometry(7.5, 15.0, 3.2, 36),
   new THREE.MeshStandardMaterial({ map: grassTex, bumpMap: grassTex, bumpScale: 0.08, roughness: 0.92 })
 );
-hill.position.y = -1.9;
+hill.position.y = -1.6;
 hill.receiveShadow = true;
+
 
 const wallMat = new THREE.MeshStandardMaterial({ color: 0x475569, bumpMap: stoneBumpTex, bumpScale: 0.06, roughness: 0.8 });
 const wallRing = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.36, 10, 40), wallMat);
@@ -549,9 +570,31 @@ function triggerAscensionBurst() {
   burstGeo.attributes.position.needsUpdate = true;
 }
 
-// --- CONTRÔLES SOURIS & ZOOM MOLETTE ---
+// --- CONTRÔLES SOURIS, TEXTES FLOTTANTS & SCREEN SHAKE ---
 const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
 let isOrbiting = false, prevX = 0, camYaw = 0.5, zoomFactor = 1.0, smoothDist = 16, smoothTargetY = 3, timeLabel = "Jour";
+let camShake = 0;
+const floatingTexts = [];
+
+function spawnFloatingText(worldPos, text, isCrit = false) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 64;
+  const ctx = c.getContext("2d");
+  ctx.font = isCrit ? "900 32px system-ui, sans-serif" : "800 26px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 6;
+  ctx.strokeText(text, 128, 44);
+  ctx.fillStyle = isCrit ? "#38bdf8" : "#fde047";
+  ctx.fillText(text, 128, 44);
+
+  const tex = new THREE.CanvasTexture(c);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sprite.position.copy(worldPos).add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.6, (Math.random() - 0.5) * 0.8));
+  sprite.scale.set(isCrit ? 3.6 : 2.6, isCrit ? 0.9 : 0.65, 1);
+  scene.add(sprite);
+  floatingTexts.push({ sprite, tex, life: 0.95, vy: isCrit ? 3.2 : 2.2 });
+}
 
 renderer.domElement.addEventListener("wheel", (e) => {
   e.preventDefault();
@@ -570,9 +613,12 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
   raycaster.setFromCamera(pointer, camera);
 
   if (dragonActive && raycaster.intersectObjects(dragonGroup.children, true).length > 0) {
+    const dmg = 14 + state.hammerLevel * 12;
     spawnImpactSparks(dragonGroup.position, true);
+    spawnFloatingText(dragonGroup.position, `-${dmg} PV !`, true);
+    camShake = 0.25;
     playSound("crit");
-    damageDragon(14 + state.hammerLevel * 12);
+    damageDragon(dmg);
     return;
   }
   if (crowActive && raycaster.intersectObjects(crowGroup.children, true).length > 0) {
@@ -580,6 +626,8 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     state.gold += bonus;
     state.stats.crows += 1;
     spawnImpactSparks(crowGroup.position, true);
+    spawnFloatingText(crowGroup.position, `+${fmt(bonus)} Or !`, true);
+    camShake = 0.2;
     playSound("crow");
     crowActive = false;
     crowGroup.visible = false;
@@ -595,11 +643,12 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     const gain = getClickPower() * (crit ? (state.hammerLevel >= 2 ? 5 : 4) : 1);
     state.gold += gain;
     state.stats.clicks += 1;
-    towerPulse = crit ? 1.08 : 1.045;
+    towerPulse = crit ? 1.11 : 1.055;
+    camShake = crit ? 0.28 : 0.08;
     spawnImpactSparks(hits[0].point, crit);
+    spawnFloatingText(hits[0].point, crit ? `CRITIQUE +${fmt(gain)} !` : `+${fmt(gain)}`, crit);
     playSound(crit ? "crit" : "hammer");
     checkTrophies();
-    if (crit) showToast(`COUP CRITIQUE ! +${fmt(gain)} Or`);
     updateHUD(timeLabel);
   }
 });
@@ -613,11 +662,11 @@ window.addEventListener("resize", () => {
 });
 
 const callbacks = {
-  onHammerUpgrade: () => applyHammerCursor(false),
-  onTowerChange: (pulse) => rebuildTower3D(pulse),
-  onAscend: () => triggerAscensionBurst(),
-  onFrenzyStart: () => triggerAscensionBurst(),
-  onCastMeteor: () => castMeteorRain()
+  onHammerUpgrade: () => { applyHammerCursor(false); camShake = 0.25; },
+  onTowerChange: (pulse) => { rebuildTower3D(pulse); if (pulse) camShake = 0.16; },
+  onAscend: () => { triggerAscensionBurst(); camShake = 0.5; },
+  onFrenzyStart: () => { triggerAscensionBurst(); camShake = 0.35; },
+  onCastMeteor: () => { castMeteorRain(); camShake = 0.45; }
 };
 
 initUI(callbacks);
@@ -627,7 +676,8 @@ updateHUD(timeLabel);
 
 // --- BOUCLE D'ANIMATION ---
 let lastTime = performance.now(), cycleAngle = 0.8;
-const daySky = new THREE.Color(0x38bdf8), duskSky = new THREE.Color(0xf97316), nightSky = new THREE.Color(0x070b19), workSky = new THREE.Color();
+const daySky = new THREE.Color(0x60a5fa), duskSky = new THREE.Color(0xfb923c), nightSky = new THREE.Color(0x090d1f), workSky = new THREE.Color();
+const daySea = new THREE.Color(0x0284c7), duskSea = new THREE.Color(0xc2410c), nightSea = new THREE.Color(0x082f49), workSea = new THREE.Color();
 
 function animate(now) {
   requestAnimationFrame(animate);
@@ -643,25 +693,39 @@ function animate(now) {
   sunLight.position.copy(sunOrb.position);
   moonLight.position.copy(moonOrb.position);
 
-  if (sunH > 0.25) { workSky.copy(daySky); timeLabel = "Jour"; }
+  if (sunH > 0.25) { workSky.copy(daySky); workSea.copy(daySea); timeLabel = "Jour"; }
   else if (sunH > -0.25) {
     const t = (sunH + 0.25) / 0.5;
-    workSky.copy(nightSky).lerp(duskSky, t < 0.5 ? t * 2 : (1 - t) * 2);
+    const blend = t < 0.5 ? t * 2 : (1 - t) * 2;
+    workSky.copy(nightSky).lerp(duskSky, blend);
+    workSea.copy(nightSea).lerp(duskSea, blend);
     timeLabel = sunH >= 0 ? "Crépuscule" : "Aube";
-  } else { workSky.copy(nightSky); timeLabel = "Nuit"; }
+  } else { workSky.copy(nightSky); workSea.copy(nightSea); timeLabel = "Nuit"; }
 
   scene.background = workSky;
-  scene.fog = new THREE.FogExp2(workSky.getHex(), 0.0075);
-  sunLight.intensity = Math.max(0, sunH) * 2.4;
-  ambientLight.intensity = 0.4 + Math.max(0, sunH) * 0.65;
+  scene.fog = new THREE.FogExp2(workSky.getHex(), 0.0055);
+  oceanMat.color.copy(workSea);
+  sunLight.intensity = Math.max(0, sunH) * 2.5;
+  ambientLight.intensity = 0.5 + Math.max(0, sunH) * 0.7;
+
+  // Vagues douces sur l'océan
+  const posAttr = oceanGeo.attributes.position;
+  const tWave = now * 0.0018;
+  for (let i = 0; i < posAttr.count; i++) {
+    const vx = posAttr.getX(i), vz = posAttr.getZ(i);
+    if (vx * vx + vz * vz > 240) {
+      posAttr.setY(i, Math.sin(vx * 0.14 + tWave) * 0.28 + Math.cos(vz * 0.14 + tWave * 0.8) * 0.28);
+    }
+  }
+  posAttr.needsUpdate = true;
 
   const nightGlow = Math.max(0, Math.min(1, (-sunH + 0.2) * 1.4));
-  windowMat.emissiveIntensity = nightGlow * 1.35;
+  windowMat.emissiveIntensity = nightGlow * 1.45;
   windowMat.color.setHex(nightGlow > 0.3 ? 0xfef08a : 0x1e293b);
   starMat.opacity = nightGlow * 0.9;
   fireflyMat.opacity = nightGlow * 0.85;
-  torchLight.intensity = 4 + nightGlow * 8 + Math.sin(now * 0.025) * 1.2;
-  beaconLight.intensity = spells.frenzyTimer > 0 ? 28 + Math.sin(now * 0.03) * 8 : 16;
+  torchLight.intensity = 5 + nightGlow * 9 + Math.sin(now * 0.025) * 1.5;
+  beaconLight.intensity = spells.frenzyTimer > 0 ? 30 + Math.sin(now * 0.03) * 8 : 16;
 
   torchFlames.forEach((tf) => {
     const s = 0.85 + Math.sin(now * 0.02 + tf.offset) * 0.25;
@@ -696,14 +760,33 @@ function animate(now) {
 
   updateHUD(timeLabel);
 
-  towerPulse += (1 - towerPulse) * 0.16;
-  towerGroup.scale.set(towerPulse, 1 + (towerPulse - 1) * 0.4, towerPulse);
+  towerPulse += (1 - towerPulse) * 0.18;
+  towerGroup.scale.set(towerPulse, 1 + (towerPulse - 1) * 0.45, towerPulse);
+
+  // Caméra + Tremblement d'impact (Screen Shake)
+  camShake = Math.max(0, camShake - dt * 1.4);
+  const shakeX = (Math.random() - 0.5) * camShake;
+  const shakeY = (Math.random() - 0.5) * camShake;
 
   const baseDist = Math.min(82, 14 + towerTopY * 0.72) * zoomFactor;
   smoothTargetY += (Math.min(towerTopY * 0.48, 44) - smoothTargetY) * 0.05;
   smoothDist += (baseDist - smoothDist) * 0.08;
-  camera.position.set(Math.sin(camYaw) * smoothDist, smoothTargetY + smoothDist * 0.32, Math.cos(camYaw) * smoothDist);
-  camera.lookAt(0, smoothTargetY, 0);
+  camera.position.set(Math.sin(camYaw) * smoothDist + shakeX, smoothTargetY + smoothDist * 0.32 + shakeY, Math.cos(camYaw) * smoothDist);
+  camera.lookAt(shakeX * 0.5, smoothTargetY + shakeY * 0.5, 0);
+
+  // Textes flottants (+Or, Critique, Dégâts)
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.life -= dt;
+    ft.sprite.position.y += ft.vy * dt;
+    ft.sprite.material.opacity = Math.max(0, ft.life / 0.95);
+    if (ft.life <= 0) {
+      scene.remove(ft.sprite);
+      ft.tex.dispose();
+      ft.sprite.material.dispose();
+      floatingTexts.splice(i, 1);
+    }
+  }
 
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i];
@@ -736,7 +819,7 @@ function animate(now) {
     }
   }
 
-  if (!dragonActive) { if ((dragonTimer -= dt) <= 0) spawnDragon(); }
+    if (!dragonActive) { if ((dragonTimer -= dt) <= 0) spawnDragon(); }
   else {
     dragonAngle += dt * 0.65;
     const dR = Math.min(14, 7.5 + towerTopY * 0.1), dH = Math.min(towerTopY * 0.55 + 3, 24) + Math.sin(dragonAngle * 2) * 1.4;
