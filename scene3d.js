@@ -3,8 +3,9 @@ const THREE = await import(threeUrl);
 
 import {
   state, HAMMERS, saveGame, playSound, currentEra, getTotalFloors,
-  getGps, getClickPower, fmt, showToast, initUI, renderShop, updateHUD, checkTrophies
-} from "./game.js?v=2";
+  getGps, getClickPower, fmt, showToast, initUI, renderShop, updateHUD, checkTrophies,
+  spells, tickSpells
+} from "./game.js?v=4";
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -90,7 +91,7 @@ const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 16), new THREE.M
 const moonOrb = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 16), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
 scene.add(sunOrb, moonOrb);
 
-// --- ÉTOILES NOCTURNES & LUCIOLES ---
+// --- ÉTOILES & LUCIOLES ---
 const starCount = 450;
 const starGeo = new THREE.BufferGeometry();
 const starPos = new Float32Array(starCount * 3);
@@ -104,8 +105,7 @@ for (let i = 0; i < starCount; i++) {
 }
 starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
 const starMat = new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.75, transparent: true, opacity: 0 });
-const starField = new THREE.Points(starGeo, starMat);
-scene.add(starField);
+scene.add(new THREE.Points(starGeo, starMat));
 
 const fireflyCount = 35;
 const fireflyGeo = new THREE.BufferGeometry();
@@ -120,10 +120,9 @@ for (let i = 0; i < fireflyCount; i++) {
 }
 fireflyGeo.setAttribute("position", new THREE.BufferAttribute(fireflyPos, 3));
 const fireflyMat = new THREE.PointsMaterial({ color: 0xfde047, size: 0.24, transparent: true, opacity: 0 });
-const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
-scene.add(fireflies);
+scene.add(new THREE.Points(fireflyGeo, fireflyMat));
 
-// --- COLLINE, REMPART CRÉNELÉ & PONT-LEVIS ---
+// --- COLLINE, REMPART, PONT-LEVIS & FORÊT ---
 const hill = new THREE.Mesh(
   new THREE.CylinderGeometry(7.5, 15.5, 3.8, 36),
   new THREE.MeshStandardMaterial({ map: grassTex, bumpMap: grassTex, bumpScale: 0.08, roughness: 0.92 })
@@ -139,10 +138,9 @@ wallRing.castShadow = true;
 wallRing.receiveShadow = true;
 scene.add(hill, wallRing);
 
-// Créneaux le long du rempart circulaire
 for (let i = 0; i < 24; i++) {
   const a = (i / 24) * Math.PI * 2;
-  if (Math.abs(Math.sin(a)) < 0.18 && Math.cos(a) > 0) continue; // ouverture devant le pont-levis
+  if (Math.abs(Math.sin(a)) < 0.18 && Math.cos(a) > 0) continue;
   const merlon = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.32, 0.35), wallMat);
   merlon.position.set(Math.sin(a) * 5.6, 0.62, Math.cos(a) * 5.6);
   merlon.rotation.y = a;
@@ -150,7 +148,6 @@ for (let i = 0; i < 24; i++) {
   scene.add(merlon);
 }
 
-// Pont-levis + Torches d'entrée
 const bridgeGroup = new THREE.Group();
 const bridgePlank = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.14, 3.7), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 }));
 bridgePlank.position.set(0, 0.08, 4.35);
@@ -173,7 +170,6 @@ const torchFlames = [];
 });
 scene.add(bridgeGroup);
 
-// --- FORÊT DE SAPINS ---
 const forestGroup = new THREE.Group();
 scene.add(forestGroup);
 const trunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
@@ -197,7 +193,7 @@ for (let i = 0; i < 26; i++) {
   forestGroup.add(tree);
 }
 
-// --- NUAGES FLOTTANTS EN 3D ---
+// --- NUAGES FLOTTANTS ---
 const clouds = [];
 const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.82, roughness: 1 });
 for (let i = 0; i < 10; i++) {
@@ -284,7 +280,6 @@ function rebuildTower3D(withPulse = false) {
   baseMesh.castShadow = true;
   baseMesh.receiveShadow = true;
 
-  // 6 contreforts en pierre autour de la base
   for (let b = 0; b < 6; b++) {
     const ba = (b / 6) * Math.PI * 2 + 0.52;
     if (Math.abs(Math.sin(ba)) < 0.25 && Math.cos(ba) > 0) continue;
@@ -309,9 +304,9 @@ function rebuildTower3D(withPulse = false) {
   });
 
   let y = baseH;
-  const floors = Math.min(getTotalFloors(), 85);
+  const floors = Math.min(getTotalFloors(), 110);
   for (let i = 0; i < floors; i++) {
-    const taper = Math.max(0.55, 1 - i * 0.006), h = 0.85, r = 1.95 * taper;
+    const taper = Math.max(0.5, 1 - i * 0.005), h = 0.85, r = 1.95 * taper;
     const fl = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.96, r, h, 16), stoneMat);
     fl.position.y = y + h / 2;
     fl.castShadow = true;
@@ -344,8 +339,7 @@ function rebuildTower3D(withPulse = false) {
     y += h;
   }
 
-  // Couronne de créneaux au sommet du donjon
-  const topR = Math.max(1.05, 2.05 * Math.max(0.55, 1 - floors * 0.006));
+  const topR = Math.max(0.98, 2.05 * Math.max(0.5, 1 - floors * 0.005));
   const crown = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.08, topR * 0.98, 0.45, 16), stoneMat);
   crown.position.y = y + 0.22;
   crown.castShadow = true;
@@ -367,7 +361,6 @@ function rebuildTower3D(withPulse = false) {
   crystalMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), trimMat);
   crystalMesh.position.y = y + roofH + 1.05;
 
-  // Faisceau lumineux vertical au sommet
   const beam = new THREE.Mesh(
     new THREE.CylinderGeometry(0.08, 0.35, 18, 12, 1, true),
     new THREE.MeshBasicMaterial({ color: era.glow, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
@@ -381,10 +374,13 @@ function rebuildTower3D(withPulse = false) {
   rebuildNPCs();
 }
 
-// --- ÉTINCELLES, FLÈCHES, DRAGON & CORBEAU ---
+// --- ÉTINCELLES, FLÈCHES, MÉTÉORES & SOUFFLE DE FEU ---
 const sparks = [];
 const arrows = [];
+const meteors = [];
 const sparkGeo = new THREE.OctahedronGeometry(0.11, 0);
+const meteorGeo = new THREE.DodecahedronGeometry(0.55, 1);
+const meteorMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
 const arrowGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.85, 6);
 arrowGeo.rotateX(Math.PI / 2);
 const arrowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
@@ -399,17 +395,82 @@ function spawnImpactSparks(pt, crit = false) {
   }
 }
 
+function castMeteorRain() {
+  const targetCenter = dragonActive ? dragonGroup.position.clone() : new THREE.Vector3(0, Math.min(towerTopY * 0.5, 16), 0);
+  for (let i = 0; i < 7; i++) {
+    const m = new THREE.Mesh(meteorGeo, meteorMat);
+    const dest = targetCenter.clone().add(new THREE.Vector3((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 5));
+    const start = dest.clone().add(new THREE.Vector3((Math.random() - 0.5) * 10, 26 + i * 3, (Math.random() - 0.5) * 10));
+    m.position.copy(start);
+    scene.add(m);
+    meteors.push({ mesh: m, start, dest, progress: -i * 0.12 });
+  }
+  if (dragonActive) {
+    showToast("PLUIE DE MÉTÉORES ! Dégâts massifs sur le Dragon !");
+    damageDragon(Math.ceil(dragonMaxHp * 0.45));
+  } else {
+    const loot = Math.max(120, Math.floor(getGps() * 35 + getClickPower() * 20));
+    state.gold += loot;
+    showToast(`PLUIE DE MÉTÉORES ! Trésor céleste : +${fmt(loot)} Or !`);
+    updateHUD(timeLabel);
+  }
+}
+
+// --- DRAGON DE BRAISE ARTICULÉ (CORNES, QUEUE ONDULANTE, SOUFFLE DE FEU) ---
 const dragonGroup = new THREE.Group();
-const dMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, emissiveIntensity: 0.65 });
-const dBody = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3.2, 7), dMat); dBody.rotation.x = Math.PI / 2;
-const dHead = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), dMat); dHead.position.z = 1.65;
-const dWingL = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 1.1), dMat); dWingL.position.x = -1.75;
-const dWingR = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 1.1), dMat); dWingR.position.x = 1.75;
-dragonGroup.add(dBody, dHead, dWingL, dWingR);
+const dScaleMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0x7f1d1d, emissiveIntensity: 0.5, roughness: 0.4 });
+const dBellyMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.4 });
+const dHornMat = new THREE.MeshStandardMaterial({ color: 0xfde047, metalness: 0.6 });
+
+const dTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 2.6, 8), dScaleMat);
+dTorso.rotation.x = Math.PI / 2;
+const dNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 1.2, 8), dScaleMat);
+dNeck.position.set(0, 0.35, 1.5);
+dNeck.rotation.x = Math.PI / 3;
+
+const dHeadGroup = new THREE.Group();
+dHeadGroup.position.set(0, 0.72, 2.1);
+const dSkull = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.55, 0.95), dScaleMat);
+const dJaw = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.85), dBellyMat);
+dJaw.position.set(0, -0.25, 0.05);
+const dHornL = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 6), dHornMat);
+dHornL.position.set(-0.26, 0.42, -0.35); dHornL.rotation.x = -0.65;
+const dHornR = dHornL.clone(); dHornR.position.x = 0.26;
+const dEyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+const dEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), dEyeMat); dEyeL.position.set(-0.32, 0.1, 0.25);
+const dEyeR = dEyeL.clone(); dEyeR.position.x = 0.32;
+dHeadGroup.add(dSkull, dJaw, dHornL, dHornR, dEyeL, dEyeR);
+
+const dWingL = new THREE.Group();
+const dWingLMesh = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.08, 1.35), dBellyMat);
+dWingLMesh.position.x = -1.7;
+dWingL.add(dWingLMesh);
+const dWingR = new THREE.Group();
+const dWingRMesh = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.08, 1.35), dBellyMat);
+dWingRMesh.position.x = 1.7;
+dWingR.add(dWingRMesh);
+
+// Queue articulée en 5 segments
+const dragonTailSegments = [];
+let parentTail = dragonGroup;
+for (let t = 0; t < 5; t++) {
+  const segGroup = new THREE.Group();
+  segGroup.position.set(0, 0, t === 0 ? -1.3 : -0.78);
+  const r1 = Math.max(0.08, 0.48 - t * 0.08);
+  const segMesh = new THREE.Mesh(new THREE.CylinderGeometry(r1 * 0.75, r1, 0.85, 7), dScaleMat);
+  segMesh.rotation.x = Math.PI / 2;
+  segMesh.position.z = -0.38;
+  segGroup.add(segMesh);
+  parentTail.add(segGroup);
+  dragonTailSegments.push(segGroup);
+  parentTail = segGroup;
+}
+
+dragonGroup.add(dTorso, dNeck, dHeadGroup, dWingL, dWingR);
 dragonGroup.visible = false;
 scene.add(dragonGroup);
 
-let dragonActive = false, dragonAngle = 0, dragonHp = 100, dragonMaxHp = 100, dragonTimer = 28, guardCd = 0;
+let dragonActive = false, dragonAngle = 0, dragonHp = 100, dragonMaxHp = 100, dragonTimer = 28, guardCd = 0, breathCd = 0;
 
 function spawnDragon() {
   dragonActive = true;
@@ -448,12 +509,20 @@ function damageDragon(dmg) {
   }
 }
 
+// --- CORBEAU DORÉ ARTICULÉ ---
 const crowGroup = new THREE.Group();
-const cMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.8 });
-const cBody = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 6), cMat); cBody.rotation.x = Math.PI / 2;
-const cWingL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.35), cMat); cWingL.position.x = -0.55;
-const cWingR = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.35), cMat); cWingR.position.x = 0.55;
-crowGroup.add(cBody, cWingL, cWingR);
+const cMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.75, metalness: 0.4 });
+const cBody = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.05, 8), cMat); cBody.rotation.x = Math.PI / 2;
+const cHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), cMat); cHead.position.set(0, 0.14, 0.55);
+const cBeak = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.35, 6), dHornMat); cBeak.rotation.x = Math.PI / 2; cBeak.position.set(0, 0.12, 0.85);
+const cTail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 0.5), cMat); cTail.position.set(0, 0.05, -0.65);
+const cWingL = new THREE.Group();
+const cWingLMesh = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.05, 0.42), cMat); cWingLMesh.position.x = -0.58;
+cWingL.add(cWingLMesh);
+const cWingR = new THREE.Group();
+const cWingRMesh = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.05, 0.42), cMat); cWingRMesh.position.x = 0.58;
+cWingR.add(cWingRMesh);
+crowGroup.add(cBody, cHead, cBeak, cTail, cWingL, cWingR);
 crowGroup.visible = false;
 scene.add(crowGroup);
 let crowActive = false, crowAngle = 0, crowTimer = 15;
@@ -546,7 +615,9 @@ window.addEventListener("resize", () => {
 const callbacks = {
   onHammerUpgrade: () => applyHammerCursor(false),
   onTowerChange: (pulse) => rebuildTower3D(pulse),
-  onAscend: () => triggerAscensionBurst()
+  onAscend: () => triggerAscensionBurst(),
+  onFrenzyStart: () => triggerAscensionBurst(),
+  onCastMeteor: () => castMeteorRain()
 };
 
 initUI(callbacks);
@@ -563,6 +634,7 @@ function animate(now) {
   const dt = Math.min(0.1, (now - lastTime) / 1000);
   lastTime = now;
 
+  tickSpells(dt);
   state.gold += getGps() * dt;
   cycleAngle += dt * 0.07;
   const sunH = Math.sin(cycleAngle);
@@ -589,15 +661,15 @@ function animate(now) {
   starMat.opacity = nightGlow * 0.9;
   fireflyMat.opacity = nightGlow * 0.85;
   torchLight.intensity = 4 + nightGlow * 8 + Math.sin(now * 0.025) * 1.2;
+  beaconLight.intensity = spells.frenzyTimer > 0 ? 28 + Math.sin(now * 0.03) * 8 : 16;
 
   torchFlames.forEach((tf) => {
     const s = 0.85 + Math.sin(now * 0.02 + tf.offset) * 0.25;
     tf.mesh.scale.set(s, s * 1.3, s);
   });
 
-  if (crystalMesh) crystalMesh.rotation.y += dt * 1.4;
+  if (crystalMesh) crystalMesh.rotation.y += dt * (spells.frenzyTimer > 0 ? 5.0 : 1.4);
 
-  // Animation des lucioles la nuit
   if (nightGlow > 0.05) {
     for (let i = 0; i < fireflyCount; i++) {
       const fb = fireflyBase[i];
@@ -627,8 +699,8 @@ function animate(now) {
   towerPulse += (1 - towerPulse) * 0.16;
   towerGroup.scale.set(towerPulse, 1 + (towerPulse - 1) * 0.4, towerPulse);
 
-  const baseDist = Math.min(72, 14 + towerTopY * 0.72) * zoomFactor;
-  smoothTargetY += (Math.min(towerTopY * 0.48, 36) - smoothTargetY) * 0.05;
+  const baseDist = Math.min(82, 14 + towerTopY * 0.72) * zoomFactor;
+  smoothTargetY += (Math.min(towerTopY * 0.48, 44) - smoothTargetY) * 0.05;
   smoothDist += (baseDist - smoothDist) * 0.08;
   camera.position.set(Math.sin(camYaw) * smoothDist, smoothTargetY + smoothDist * 0.32, Math.cos(camYaw) * smoothDist);
   camera.lookAt(0, smoothTargetY, 0);
@@ -649,6 +721,21 @@ function animate(now) {
     if (a.progress >= 1) { scene.remove(a.mesh); arrows.splice(i, 1); }
   }
 
+  for (let i = meteors.length - 1; i >= 0; i--) {
+    const m = meteors[i];
+    m.progress += dt * 1.9;
+    if (m.progress >= 0) {
+      m.mesh.position.lerpVectors(m.start, m.dest, Math.min(1, m.progress));
+      m.mesh.rotation.x += dt * 8;
+      if (Math.random() < 0.5) spawnImpactSparks(m.mesh.position, false);
+    }
+    if (m.progress >= 1) {
+      spawnImpactSparks(m.dest, true);
+      scene.remove(m.mesh);
+      meteors.splice(i, 1);
+    }
+  }
+
   if (!dragonActive) { if ((dragonTimer -= dt) <= 0) spawnDragon(); }
   else {
     dragonAngle += dt * 0.65;
@@ -657,6 +744,18 @@ function animate(now) {
     dragonGroup.rotation.y = -dragonAngle;
     dWingL.rotation.z = Math.sin(now * 0.012) * 0.45;
     dWingR.rotation.z = -Math.sin(now * 0.012) * 0.45;
+    dragonTailSegments.forEach((seg, idx) => { seg.rotation.y = Math.sin(now * 0.008 - idx * 0.6) * 0.25; });
+
+    if ((breathCd -= dt) <= 0) {
+      breathCd = 0.08;
+      const mouthWorld = new THREE.Vector3(0, 0.6, 2.5).applyMatrix4(dragonGroup.matrixWorld);
+      const toTower = new THREE.Vector3(0, dH - 1, 0).sub(mouthWorld).normalize().multiplyScalar(11);
+      const fm = new THREE.Mesh(sparkGeo, meteorMat);
+      fm.position.copy(mouthWorld);
+      scene.add(fm);
+      sparks.push({ mesh: fm, vel: toTower, life: 0.38 });
+    }
+
     if ((guardCd -= dt) <= 0 && guardMeshes.length > 0) {
       guardCd = 0.7;
       const sh = guardMeshes[Math.floor(Math.random() * guardMeshes.length)];
