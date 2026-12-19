@@ -1,208 +1,623 @@
-export const SAVE_KEY = "tour_obsidienne_hardcore_v1";
+export const SAVE_KEY = "tour_obsidienne_3d_modulaire";
 
-export const ASCENSION_SKILLS = [
-  { id: "alchemy", name: "Alchimie Éternelle", desc: "+35% de production d'Or/s par rang", maxLevel: 12, baseCost: 1, stepCost: 1 },
-  { id: "titan", name: "Frappe Titanesque", desc: "+50% de gain au marteau par rang", maxLevel: 12, baseCost: 1, stepCost: 1 },
-  { id: "architect", name: "Architecte Royal", desc: "-6% sur le coût des étages par rang", maxLevel: 8, baseCost: 2, stepCost: 2 },
-  { id: "beacon", name: "Phare Céleste", desc: "+50% de butin & d'Éther sur Boss/Corbeaux", maxLevel: 8, baseCost: 2, stepCost: 2 },
-  { id: "cooling", name: "Trempe Cryogénique", desc: "-15% de chauffe du marteau par rang", maxLevel: 5, baseCost: 3, stepCost: 2 }
+export const ERAS = [
+  { name: "Pierre Grise", stone: 0x64748b, roof: 0x991b1b, trim: 0xd97706, glow: 0xf59e0b, accent: 0xfbbf24 },
+  { name: "Marbre Solaire", stone: 0xe2e8f0, roof: 0xd97706, trim: 0xfef08a, glow: 0xfde047, accent: 0xf59e0b },
+  { name: "Obsidienne Arcane", stone: 0x1e1b2e, roof: 0x7e22ce, trim: 0x38bdf8, glow: 0xa855f7, accent: 0xc084fc },
+  { name: "Cristal Céleste", stone: 0x67e8f9, roof: 0x0284c7, trim: 0xffffff, glow: 0x22d3ee, accent: 0x38bdf8 },
+  { name: "Or Astral", stone: 0x451a03, roof: 0xf59e0b, trim: 0xfef08a, glow: 0xfbbf24, accent: 0xfde047 },
+  { name: "Néant Étoilé", stone: 0x0f172a, roof: 0xec4899, trim: 0x67e8f9, glow: 0xf472b6, accent: 0xa855f7 }
 ];
 
 export const HAMMERS = [
-  { name: "Marteau en Bois", mult: 1, crit: 0.05, cost: 0, etherCost: 0, head: "#a16207", stroke: "#451a03", desc: "Clic ×1 • 5% Critique (×3.5)" },
-  { name: "Marteau en Fer Forgé", mult: 2.2, crit: 0.10, cost: 650, etherCost: 2, head: "#cbd5e1", stroke: "#1e293b", desc: "Clic ×2.2 • 10% Critique (×4)" },
-  { name: "Marteau en Or Royal", mult: 5.0, crit: 0.16, cost: 14500, etherCost: 8, head: "#fbbf24", stroke: "#78350f", desc: "Clic ×5 • 16% Critique (×4.5)" },
-  { name: "Marteau en Mithril", mult: 12.0, crit: 0.24, cost: 280000, etherCost: 25, head: "#38bdf8", stroke: "#0c4a6e", desc: "Clic ×12 • 24% Critique (×5)" }
+  { name: "Marteau en Bois", mult: 1, crit: 0.05, critMult: 4, cost: 0, head: "#a16207", stroke: "#451a03" },
+  { name: "Marteau en Fer Forgé", mult: 2.5, crit: 0.10, critMult: 4, cost: 180, head: "#cbd5e1", stroke: "#1e293b" },
+  { name: "Marteau Acier Runique", mult: 5.5, crit: 0.15, critMult: 4.5, cost: 1200, head: "#60a5fa", stroke: "#1e3a8a" },
+  { name: "Marteau en Or Royal", mult: 12, crit: 0.20, critMult: 5, cost: 7500, head: "#fbbf24", stroke: "#78350f" },
+  { name: "Marteau en Mithril", mult: 28, crit: 0.26, critMult: 5.5, cost: 48000, head: "#38bdf8", stroke: "#0c4a6e" },
+  { name: "Marteau d'Obsidienne", mult: 65, crit: 0.32, critMult: 6, cost: 320000, head: "#a855f7", stroke: "#2e1065" },
+  { name: "Marteau Solaire", mult: 150, crit: 0.38, critMult: 6.5, cost: 2400000, head: "#fb923c", stroke: "#7c2d12" },
+  { name: "Marteau d'Éternité", mult: 360, crit: 0.45, critMult: 7.5, cost: 20000000, head: "#67e8f9", stroke: "#083344" }
 ];
 
-export const ERAS = [
-  { name: "Pierre Grise", stone: 0x475569, roof: 0x7f1d1d, trim: 0xd97706, glow: 0xf59e0b },
-  { name: "Marbre Solaire", stone: 0xe2e8f0, roof: 0xb45309, trim: 0xfef08a, glow: 0xfde047 },
-  { name: "Obsidienne Arcane", stone: 0x181426, roof: 0x6b21a8, trim: 0x38bdf8, glow: 0xa855f7 },
-  { name: "Cristal Céleste", stone: 0x22d3ee, roof: 0x0369a1, trim: 0xffffff, glow: 0x67e8f9 }
+export const BUILDS = [
+  {
+    id: "titan",
+    name: "Marteau de Titan",
+    icon: "⚔️",
+    tag: "Actif • Critique",
+    pros: [
+      "Puissance de clic ×2.5",
+      "+15% chance de Critique & Combo max ×8",
+      "+80% dégâts de clic contre les Dragons"
+    ],
+    con: "Malus : -25% Or/s passif"
+  },
+  {
+    id: "architect",
+    name: "Seigneur-Architecte",
+    icon: "🏰",
+    tag: "Idle • Défense",
+    pros: [
+      "Or/s passif ×1.8 & coût des étages -10%",
+      "Gardes & mages ×2.5 dégâts anti-Dragon",
+      "Régénération continue du Bouclier"
+    ],
+    con: "Malus : -30% puissance de clic"
+  },
+  {
+    id: "slayer",
+    name: "Pacte du Brasier",
+    icon: "🔥",
+    tag: "Risque • Boss",
+    pros: [
+      "Butin Dragons & Météores ×2.5",
+      "Or/s ×2 en Mode Siège (ou ×1.4 si Bouclier < 80%)",
+      "25% chance de +1 Sceau sur Dragon normal"
+    ],
+    con: "Malus : Dragons +40% PV & feu plus fort"
+  },
+  {
+    id: "alchemist",
+    name: "Alchimiste Astral",
+    icon: "✨",
+    tag: "Synergie • Fièvre",
+    pros: [
+      "Charge de Fièvre ×1.9 & durée +6s",
+      "Fièvre porte Clic ×4 et Or/s ×4",
+      "+2% Or/s par palier de 5 étages de chaque bâtiment"
+    ],
+    con: "Malus : -15% Or/s hors Fièvre"
+  }
 ];
 
-export const QUESTS = [
-  { title: "Premiers coups de marteau", target: 25, val: (s) => s.stats.clicks, type: "gold", reward: 120, label: "+120 Or" },
-  { title: "Ériger 6 étages", target: 6, val: (s) => getTotalFloors(s), type: "ether", reward: 2, label: "+2 Éther ✨" },
-  { title: "Forger le Marteau en Fer", target: 1, val: (s) => s.hammerLevel, type: "gold", reward: 1500, label: "+1,50 k Or" },
-  { title: "Terrasser 1 Dragon de Braise", target: 1, val: (s) => s.stats.dragons, type: "ether", reward: 5, label: "+5 Éther ✨" },
-  { title: "Atteindre 18 étages", target: 18, val: (s) => getTotalFloors(s), type: "gold", reward: 12000, label: "+12,0 k Or" },
-  { title: "Bâtir la tour de 35 étages", target: 35, val: (s) => getTotalFloors(s), type: "seals", reward: 1, label: "+1 Sceau" },
-  { title: "Accomplir la 1ère Ascension", target: 1, val: (s) => s.era, type: "seals", reward: 2, label: "+2 Sceaux" },
-  { title: "Forger le Marteau en Mithril", target: 3, val: (s) => s.hammerLevel, type: "seals", reward: 3, label: "+3 Sceaux" },
-  { title: "Citadelle de 75 étages", target: 75, val: (s) => getTotalFloors(s), type: "seals", reward: 5, label: "+5 Sceaux" }
+export const MILESTONES = [10, 25, 50, 75, 100, 150, 200];
+
+export const BUILDING_DEFS = [
+  { id: "mason", name: "Étage de Garde", icon: "🧱", shortDesc: "+1 villageois • Pierre solide", baseCost: 15, prod: 1, floors: 1, growth: 1.14, unlockGold: 0 },
+  { id: "workshop", name: "Atelier de Maçon", icon: "⚒️", shortDesc: "Outils & réparation facilitée", baseCost: 95, prod: 5, floors: 1, growth: 1.145, unlockGold: 30 },
+  { id: "turret", name: "Échauguette & Guet", icon: "🏹", shortDesc: "+1 garde archer (DPS Dragon)", baseCost: 450, prod: 22, floors: 1, growth: 1.15, unlockGold: 200 },
+  { id: "observatory", name: "Flèche d'Alchimiste", icon: "🔮", shortDesc: "+2 étages • Orbe alchimique", baseCost: 2400, prod: 95, floors: 2, growth: 1.15, unlockGold: 1000 },
+  { id: "runecircle", name: "Cercle de Runes", icon: "🌀", shortDesc: "+25 Bouclier max & Fièvre+", baseCost: 14000, prod: 420, floors: 2, growth: 1.15, unlockGold: 6000 },
+  { id: "skyforge", name: "Forge Céleste", icon: "🌟", shortDesc: "+3 étages • Booste le clic", baseCost: 85000, prod: 2100, floors: 3, growth: 1.155, unlockGold: 40000 },
+  { id: "bastion", name: "Bastion des Dragons", icon: "🛡️", shortDesc: "Mages anti-Dragon & Bouclier+", baseCost: 520000, prod: 11000, floors: 3, growth: 1.155, unlockGold: 250000 },
+  { id: "sanctuary", name: "Sanctuaire d'Éternité", icon: "👁️", shortDesc: "+4 étages • Résonance d'Ère", baseCost: 3600000, prod: 65000, floors: 4, growth: 1.16, unlockGold: 1500000 }
 ];
 
-export const RELICS = [
-  { id: "sharp", name: "Enclume Runique", desc: "+30% de gain au marteau", stat: "click", val: 0.30 },
-  { id: "mine", name: "Filon d'Or Pur", desc: "+25% de production d'Or/s", stat: "gps", val: 0.25 },
-  { id: "crit", name: "Œil du Faucon", desc: "+6% de chance de Coup Critique", stat: "crit", val: 0.06 },
-  { id: "greed", name: "Couronne d'Avarice", desc: "+40% de butin sur Corbeaux & Dragons", stat: "loot", val: 0.40 },
-  { id: "discount", name: "Plan du Maçon", desc: "-5% sur le coût de tous les étages", stat: "cost", val: 0.05 },
-  { id: "cool", name: "Pierre de Givre", desc: "-20% de chauffe du marteau", stat: "cool", val: 0.20 }
+export const ASCENSION_SKILLS = [
+  // Branche Forge (Actif)
+  { id: "titan", branch: "forge", name: "Frappe Titanesque", desc: "+55% puissance de clic par rang", maxLevel: 10, baseCost: 1, stepCost: 1 },
+  { id: "combo", branch: "forge", name: "Combo Persistant", desc: "+0.8 Combo max & déclin plus lent par rang", maxLevel: 6, baseCost: 1, stepCost: 1 },
+  { id: "dragonslayer", branch: "forge", name: "Lame Draconique", desc: "+45% dégâts clic vs Dragons par rang", maxLevel: 8, baseCost: 2, stepCost: 1 },
+  { id: "critcore", branch: "forge", name: "Cœur de Critique", desc: "+3% Crit & +0.4× mult Crit par rang", maxLevel: 6, baseCost: 2, stepCost: 2 },
+  // Branche Royaume (Idle/Éco)
+  { id: "alchemy", branch: "kingdom", name: "Alchimie Éternelle", desc: "+35% Or/s passif par rang", maxLevel: 10, baseCost: 1, stepCost: 1 },
+  { id: "architect", branch: "kingdom", name: "Architecte Royal", desc: "-6% coût des étages par rang", maxLevel: 6, baseCost: 2, stepCost: 2 },
+  { id: "legion", branch: "kingdom", name: "Légion d'Archers", desc: "+45% dégâts des Gardes & Mages par rang", maxLevel: 8, baseCost: 1, stepCost: 1 },
+  { id: "steward", branch: "kingdom", name: "Intendant d'Or", desc: "Démarre chaque Ère avec +150×rang² Or", maxLevel: 6, baseCost: 2, stepCost: 1 },
+  // Branche Arcane (Méta/Risque)
+  { id: "beacon", branch: "arcane", name: "Phare Céleste", desc: "+45% butin Corbeaux, Météores & Dragons", maxLevel: 8, baseCost: 1, stepCost: 1 },
+  { id: "resonance", branch: "arcane", name: "Résonance de Sceaux", desc: "+20% Sceaux gagnés à l'Ascension", maxLevel: 8, baseCost: 2, stepCost: 2 },
+  { id: "aegis", branch: "arcane", name: "Bouclier Runique", desc: "+35 Bouclier max & +1.5 régén/s par rang", maxLevel: 6, baseCost: 1, stepCost: 1 },
+  { id: "catalyst", branch: "arcane", name: "Catalyseur de Fièvre", desc: "+20% charge Fièvre & +2s durée par rang", maxLevel: 6, baseCost: 2, stepCost: 1 }
 ];
 
-export const TROPHIES = [
-  { id: "f10", name: "Premier Donjon", desc: "Atteindre 10 étages", check: (s) => getTotalFloors(s) >= 10 },
-  { id: "f35", name: "Tour des Nuages", desc: "Atteindre 35 étages", check: (s) => getTotalFloors(s) >= 35 },
-  { id: "f75", name: "Flèche Céleste", desc: "Atteindre 75 étages", check: (s) => getTotalFloors(s) >= 75 },
-  { id: "c250", name: "Forgeron Acharné", desc: "Donner 250 coups de marteau", check: (s) => s.stats.clicks >= 250 },
-  { id: "h3", name: "Maître du Mithril", desc: "Forger le Marteau en Mithril", check: (s) => s.hammerLevel >= 3 },
-  { id: "d3", name: "Fléau des Dragons", desc: "Vaincre 3 Dragons de Braise", check: (s) => s.stats.dragons >= 3 },
-  { id: "cr5", name: "Chasseur d'Augures", desc: "Attraper 5 Corbeaux Dorés", check: (s) => s.stats.crows >= 5 },
-  { id: "e1", name: "Ascensionné", desc: "Accomplir une Ascension", check: (s) => s.era >= 1 }
+export const RUN_UPGRADES = [
+  { id: "u_mason1", name: "Mortier Renforcé", desc: "Étage de Garde ×2 Or/s", cost: 120, req: (s) => getCount(s, "mason") >= 5, mult: { building: "mason", v: 2 } },
+  { id: "u_click1", name: "Poignée Équilibrée", desc: "Puissance de clic ×1.8", cost: 250, req: (s) => s.stats.runClicks >= 25, mult: { click: 1.8 } },
+  { id: "u_work1", name: "Grue à Poulies", desc: "Atelier de Maçon ×2 Or/s", cost: 750, req: (s) => getCount(s, "workshop") >= 5, mult: { building: "workshop", v: 2 } },
+  { id: "u_synergy1", name: "Travail d'Équipe", desc: "Chaque villageois (Étage) donne +3% clic", cost: 1400, req: (s) => getCount(s, "mason") >= 10, special: "villager_click" },
+  { id: "u_turret1", name: "Flèches Barbelées", desc: "Gardes ×2 dégâts & Échauguette ×2 Or/s", cost: 2800, req: (s) => getCount(s, "turret") >= 5, mult: { building: "turret", v: 2, guard: 2 } },
+  { id: "u_crow1", name: "Appât Doré", desc: "Corbeaux & Météores ×1.8 butin et plus fréquents", cost: 4500, req: (s) => s.stats.runGold >= 2000, mult: { event: 1.8 } },
+  { id: "u_mason2", name: "Pierre Taillée", desc: "Étage de Garde ×2.5 Or/s", cost: 9000, req: (s) => getCount(s, "mason") >= 25, mult: { building: "mason", v: 2.5 } },
+  { id: "u_obs1", name: "Alambic Solaire", desc: "Flèche d'Alchimiste ×2 Or/s", cost: 16000, req: (s) => getCount(s, "observatory") >= 5, mult: { building: "observatory", v: 2 } },
+  { id: "u_fever1", name: "Soufflet de Forge", desc: "Fièvre charge +40% plus vite & dure +3s", cost: 24000, req: (s) => s.stats.runGold >= 12000, special: "fever_boost" },
+  { id: "u_shield1", name: "Maçonnerie de Fer", desc: "+50 Bouclier max & régén 2 PV/s", cost: 32000, req: (s) => s.stats.runDragons >= 1 || s.stats.runGold >= 18000, special: "shield_regen" },
+  { id: "u_work2", name: "Scierie Automatique", desc: "Atelier de Maçon ×2.5 Or/s", cost: 55000, req: (s) => getCount(s, "workshop") >= 20, mult: { building: "workshop", v: 2.5 } },
+  { id: "u_click2", name: "Tranchant Incandescent", desc: "Clic ×2.2 & +5% Critique", cost: 75000, req: (s) => s.stats.runGold >= 35000, mult: { click: 2.2, crit: 0.05 } },
+  { id: "u_rune1", name: "Glyphes de Prospérité", desc: "Cercle de Runes ×2 Or/s", cost: 110000, req: (s) => getCount(s, "runecircle") >= 5, mult: { building: "runecircle", v: 2 } },
+  { id: "u_turret2", name: "Carreaux Runiques", desc: "Gardes ×2.2 dégâts & Échauguette ×2.5", cost: 160000, req: (s) => getCount(s, "turret") >= 20, mult: { building: "turret", v: 2.5, guard: 2.2 } },
+  { id: "u_global1", name: "Décret Royal", desc: "Toute la production Or/s ×1.5", cost: 260000, req: (s) => getTotalFloorsRaw(s) >= 40, mult: { global: 1.5 } },
+  { id: "u_obs2", name: "Quintessence", desc: "Flèche d'Alchimiste ×2.5 Or/s", cost: 420000, req: (s) => getCount(s, "observatory") >= 15, mult: { building: "observatory", v: 2.5 } },
+  { id: "u_forge1", name: "Cœur d'Étoile", desc: "Forge Céleste ×2 Or/s & Clic ×1.8", cost: 680000, req: (s) => getCount(s, "skyforge") >= 5, mult: { building: "skyforge", v: 2, click: 1.8 } },
+  { id: "u_bounty", name: "Chasseur de Trophées", desc: "Butin des Dragons ×2", cost: 950000, req: (s) => s.stats.totalDragons >= 3 || s.stats.runGold >= 450000, mult: { dragonLoot: 2 } },
+  { id: "u_bastion1", name: "Chevaliers d'Obsidienne", desc: "Bastion ×2 Or/s & Gardes ×2", cost: 3200000, req: (s) => getCount(s, "bastion") >= 5, mult: { building: "bastion", v: 2, guard: 2 } },
+  { id: "u_global2", name: "Couronne d'Obsidienne", desc: "Tout Or/s ×1.75 & Clic ×1.75", cost: 8500000, req: (s) => getTotalFloorsRaw(s) >= 85, mult: { global: 1.75, click: 1.75 } },
+  { id: "u_sanc1", name: "Chœur Éternel", desc: "Sanctuaire d'Éternité ×2.5 Or/s", cost: 24000000, req: (s) => getCount(s, "sanctuary") >= 3, mult: { building: "sanctuary", v: 2.5 } },
+  { id: "u_global3", name: "Apothéose", desc: "Or/s ×2.2 & Butin Dragons ×1.5", cost: 75000000, req: (s) => getTotalFloorsRaw(s) >= 130, mult: { global: 2.2, dragonLoot: 1.5 } }
 ];
 
-export const defaultState = () => ({
-  gold: 0, ether: 0, era: 0, seals: 0, totalSealsEarned: 0, hammerLevel: 0, transmuteCount: 0, expeditionEnd: 0, enchants: { runeGold: 0, runeClick: 0, runeCool: 0, runeGuard: 0 },
-  questIndex: 0, relics: [], nextRelicFloor: 10,
-  lastSaveTime: Date.now(), unlockedTrophies: [],
-  stats: { clicks: 0, dragons: 0, crows: 0, spells: 0 },
-  skills: { alchemy: 0, titan: 0, architect: 0, beacon: 0, cooling: 0 },
-  items: [
-    { id: "mason", name: "Étage de Garde", desc: "+1 étage • +1 villageois • +1 Or/s", baseCost: 25, etherCost: 0, prod: 1, count: 0, floors: 1 },
-    { id: "turret", name: "Échauguette & Guet", desc: "+1 étage • +1 garde archer • +6 Or/s", baseCost: 240, etherCost: 0, prod: 6, count: 0, floors: 1 },
-    { id: "observatory", name: "Flèche d'Alchimiste", desc: "+2 étages • +38 Or/s", baseCost: 2400, etherCost: 1, prod: 38, count: 0, floors: 2 },
-    { id: "catapult", name: "Catapulte Royale", desc: "+3 étages • +1 catapulte 3D • +240 Or/s", baseCost: 24000, etherCost: 3, prod: 240, count: 0, floors: 3 },
-    { id: "sanctuary", name: "Sanctuaire des Sceaux", desc: "+5 étages • +1 600 Or/s", baseCost: 220000, etherCost: 10, prod: 1600, count: 0, floors: 5 }
-  ]
-});
-export let state = (() => {
+export const ACHIEVEMENTS = [
+  { id: "a_click1", icon: "🔨", name: "Premier Coup", desc: "Frapper la tour 1 fois", check: (s) => s.stats.totalClicks >= 1 },
+  { id: "a_click100", icon: "💪", name: "Bras d'Acier", desc: "Atteindre 150 coups de marteau", check: (s) => s.stats.totalClicks >= 150 },
+  { id: "a_click1k", icon: "⚡", name: "Marteau Inlassable", desc: "Atteindre 1 000 coups", check: (s) => s.stats.totalClicks >= 1000 },
+  { id: "a_combo", icon: "🔥", name: "En Feu !", desc: "Atteindre un Combo ×3.5", check: (s) => s.stats.bestCombo >= 3.5 },
+  { id: "a_fever", icon: "🌟", name: "Fièvre Forge", desc: "Déclencher la Fièvre 1 fois", check: (s) => s.stats.totalFevers >= 1 },
+  { id: "a_f10", icon: "🏠", name: "Donjon Modeste", desc: "Atteindre 10 étages", check: (s) => s.stats.bestFloors >= 10 },
+  { id: "a_f25", icon: "🏰", name: "Tour Royale", desc: "Atteindre 25 étages", check: (s) => s.stats.bestFloors >= 25 },
+  { id: "a_f60", icon: "🗼", name: "Gratte-Ciel Arcanique", desc: "Atteindre 60 étages", check: (s) => s.stats.bestFloors >= 60 },
+  { id: "a_f120", icon: "☁️", name: "Dans les Nuages", desc: "Atteindre 120 étages", check: (s) => s.stats.bestFloors >= 120 },
+  { id: "a_gold10k", icon: "💰", name: "Coffre Plein", desc: "Cumuler 10k Or au total", check: (s) => s.stats.totalGold >= 10000 },
+  { id: "a_gold1m", icon: "💎", name: "Trésor Impérial", desc: "Cumuler 1M Or au total", check: (s) => s.stats.totalGold >= 1000000 },
+  { id: "a_gold1b", icon: "👑", name: "Empereur d'Or", desc: "Cumuler 1B Or au total", check: (s) => s.stats.totalGold >= 1000000000 },
+  { id: "a_crow", icon: "🐦", name: "Œil de Faucon", desc: "Intercepter 3 Corbeaux / Météores", check: (s) => s.stats.totalEvents >= 3 },
+  { id: "a_dragon1", icon: "🐉", name: "Tueur de Braise", desc: "Vaincre votre 1er Dragon", check: (s) => s.stats.totalDragons >= 1 },
+  { id: "a_dragon10", icon: "⚔️", name: "Fléau des Dragons", desc: "Vaincre 10 Dragons", check: (s) => s.stats.totalDragons >= 10 },
+  { id: "a_ancient", icon: "💜", name: "Chasseur d'Anciens", desc: "Terrasser un Dragon Ancien", check: (s) => s.stats.totalAncients >= 1 },
+  { id: "a_asc1", icon: "✦", name: "Renaissance", desc: "Accomplir votre 1re Ascension", check: (s) => s.era >= 1 },
+  { id: "a_build", icon: "📜", name: "Voie Choisie", desc: "Adopter une Voie de Build", check: (s) => s.build !== "none" }
+];
+
+// --- ÉTAT PERSISTÉ & ÉTAT DYNAMIQUE ---
+export function defaultState() {
+  return {
+    version: 2,
+    gold: 0,
+    era: 0,
+    seals: 0,
+    totalSealsEarned: 0,
+    bonusRunSeals: 0,
+    hammerLevel: 0,
+    build: "none",
+    buildSwappedFree: true,
+    riskMode: false,
+    buyMult: "1",
+    lastSavedAt: Date.now(),
+    skills: {
+      titan: 0, combo: 0, dragonslayer: 0, critcore: 0,
+      alchemy: 0, architect: 0, legion: 0, steward: 0,
+      beacon: 0, resonance: 0, aegis: 0, catalyst: 0
+    },
+    counts: Object.fromEntries(BUILDING_DEFS.map(b => [b.id, 0])),
+    upgrades: [],
+    achievements: [],
+    stats: {
+      runGold: 0,
+      totalGold: 0,
+      runClicks: 0,
+      totalClicks: 0,
+      bestCombo: 1,
+      runDragons: 0,
+      totalDragons: 0,
+      totalAncients: 0,
+      totalEvents: 0,
+      totalFevers: 0,
+      bestFloors: 0
+    }
+  };
+}
+
+function loadAndMigrateState() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaultState();
     const p = JSON.parse(raw);
     const def = defaultState();
-    const mergedItems = def.items.map((dIt) => {
-      const saved = (p.items || []).find((x) => x.id === dIt.id);
-      return saved ? { ...dIt, count: saved.count || 0 } : dIt;
-    });
-    return {
-      ...def, ...p, items: mergedItems,
-      relics: p.relics || [], nextRelicFloor: p.nextRelicFloor || 10,
-      unlockedTrophies: p.unlockedTrophies || [],
-            stats: { ...def.stats, ...(p.stats || {}) },
+    const merged = {
+      ...def,
+      ...p,
       skills: { ...def.skills, ...(p.skills || {}) },
-      transmuteCount: p.transmuteCount || 0,
-      expeditionEnd: p.expeditionEnd || 0,
-      enchants: { runeGold: 0, runeClick: 0, runeCool: 0, runeGuard: 0, ...(p.enchants || {}) }
+      counts: { ...def.counts, ...(p.counts || {}) },
+      stats: { ...def.stats, ...(p.stats || {}) },
+      upgrades: Array.isArray(p.upgrades) ? p.upgrades : [],
+      achievements: Array.isArray(p.achievements) ? p.achievements : []
     };
-
-  } catch { return defaultState(); }
-})();
-
-export function resetState() { localStorage.removeItem(SAVE_KEY); state = defaultState(); }
-export function saveGame() { state.lastSaveTime = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
-
-export const getRelicBonus = (stat) => (state.relics || []).filter((id) => RELICS.find((r) => r.id === id)?.stat === stat).reduce((s, id) => s + RELICS.find((r) => r.id === id).val, 0);
-
-// --- ALCHIMIE & ENCHANTEMENTS DE TOUR ---
-export const ENCHANTS = [
-  { id: "runeGold", name: "Rune de Midas", desc: "+25% d'Or/s par niveau", max: 10, baseEther: 2, stepEther: 2 },
-  { id: "runeClick", name: "Rune de Foudre", desc: "+40% de puissance au marteau par niveau", max: 10, baseEther: 2, stepEther: 2 },
-  { id: "runeCool", name: "Rune de Givre", desc: "-10% de chauffe du marteau par niveau", max: 6, baseEther: 3, stepEther: 3 },
-  { id: "runeGuard", name: "Rune des Archers", desc: "+50% de dégâts des gardes sur le Dragon", max: 8, baseEther: 3, stepEther: 2 }
-];
-
-export const getTransmuteCost = () => Math.floor(800 * Math.pow(1.45, state.transmuteCount || 0));
-export const getEnchantLevel = (id) => (state.enchants && state.enchants[id]) || 0;
-
-// --- SURCHARGE THERMIQUE (RISQUE / RÉCOMPENSE) & SORTS ---
-export const combo = { heat: 0, overheated: false, delay: 0 };
-export let dragonAttacking = false;
-export function setDragonAttacking(val) { dragonAttacking = val; }
-
-export const getComboMult = () => combo.overheated ? 0 : 1 + (combo.heat / 100) * 3.5;
-
-export function registerHammerHit() {
-  if (combo.overheated) return false;
-    const coolFactor = Math.max(0.25, 1 - state.skills.cooling * 0.15 - getRelicBonus("cool") - getEnchantLevel("runeCool") * 0.10);
-  combo.heat = Math.min(100, combo.heat + 8.5 * coolFactor);
-  combo.delay = 1.2;
-  if (combo.heat >= 100) {
-    combo.overheated = true;
-    playSound("meteor");
-    showToast("SURCHARGE ! Le marteau est brûlant (refroidissement 6s) !");
+    // Migration depuis la v1 (items[])
+    if (Array.isArray(p.items)) {
+      p.items.forEach(it => {
+        if (it && it.id && typeof it.count === "number" && merged.counts[it.id] !== undefined) {
+          merged.counts[it.id] = Math.max(merged.counts[it.id], it.count);
+        }
+      });
+    }
+    if (!p.version || p.version < 2) {
+      merged.stats.totalGold = Math.max(merged.stats.totalGold, merged.gold || 0);
+      merged.stats.runGold = Math.max(merged.stats.runGold, merged.gold || 0);
+      merged.version = 2;
+    }
+    return merged;
+  } catch {
+    return defaultState();
   }
+}
+
+export let state = loadAndMigrateState();
+
+export const runtime = {
+  combo: 1.0,
+  comboTimer: 0,
+  fever: 0,
+  feverActive: false,
+  feverTimeLeft: 0,
+  triumphTimeLeft: 0,
+  burnTimeLeft: 0,
+  shield: 100,
+  timeLabel: "Jour",
+  dragonsDefeatedThisEra: 0,
+  activeTab: "tower",
+  activeModalTab: "builds"
+};
+
+runtime.shield = 100;
+
+export function saveGame() {
+  state.lastSavedAt = Date.now();
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch { /* ignore quota */ }
+}
+
+export function resetState() {
+  localStorage.removeItem(SAVE_KEY);
+  state = defaultState();
+  runtime.combo = 1;
+  runtime.comboTimer = 0;
+  runtime.fever = 0;
+  runtime.feverActive = false;
+  runtime.feverTimeLeft = 0;
+  runtime.triumphTimeLeft = 0;
+  runtime.burnTimeLeft = 0;
+  runtime.shield = getMaxShield();
+  runtime.dragonsDefeatedThisEra = 0;
+}
+
+// --- UTILITAIRES ---
+export function getCount(s, id) {
+  return (s.counts && s.counts[id]) || 0;
+}
+
+function getTotalFloorsRaw(s) {
+  return BUILDING_DEFS.reduce((sum, b) => sum + getCount(s, b.id) * b.floors, 0);
+}
+
+export const getBuildingDef = (id) => BUILDING_DEFS.find(b => b.id === id);
+export const currentEra = () => ERAS[state.era % ERAS.length];
+export const currentBuild = () => BUILDS.find(b => b.id === state.build) || null;
+export const getTotalFloors = () => getTotalFloorsRaw(state);
+export const getUnlockedBuildingsCount = () => BUILDING_DEFS.filter(b => isBuildingUnlocked(b)).length;
+
+export function isBuildingUnlocked(b) {
+  return b.unlockGold === 0 || state.stats.runGold >= b.unlockGold || getCount(state, b.id) > 0;
+}
+
+export function hasUpgrade(id) {
+  return state.upgrades.includes(id);
+}
+
+export function getMilestoneMult(count) {
+  let m = 1;
+  for (const t of MILESTONES) if (count >= t) m *= 2;
+  return m;
+}
+
+export function getNextMilestone(count) {
+  for (const t of MILESTONES) if (count < t) return t;
+  return null;
+}
+
+export function getAchievementBonus() {
+  return 1 + state.achievements.length * 0.05;
+}
+
+export function getMaxShield() {
+  const base = 100;
+  const fromRunes = getCount(state, "runecircle") * 25;
+  const fromBastion = getCount(state, "bastion") * 15;
+  const fromSkill = state.skills.aegis * 35;
+  const fromUpg = hasUpgrade("u_shield1") ? 50 : 0;
+  return base + fromRunes + fromBastion + fromSkill + fromUpg;
+}
+
+export function getShieldRegen() {
+  let r = state.skills.aegis * 1.5;
+  if (state.build === "architect") r += 2.2;
+  if (hasUpgrade("u_shield1")) r += 2;
+  r += getCount(state, "workshop") * 0.15;
+  return r;
+}
+
+export function getRepairCost() {
+  const missing = Math.max(0, getMaxShield() - runtime.shield);
+  if (missing <= 0 && runtime.burnTimeLeft <= 0) return 0;
+  const base = Math.max(25, Math.floor(getGps() * 8 + missing * 1.5));
+  const disc = Math.max(0.4, 1 - getCount(state, "workshop") * 0.03);
+  return Math.max(15, Math.floor(base * disc));
+}
+
+export function getMaxCombo() {
+  let max = 4.0 + state.skills.combo * 0.8;
+  if (state.build === "titan") max += 4.0;
+  return max;
+}
+
+export function getFeverDuration() {
+  let d = 12 + state.skills.catalyst * 2;
+  if (state.build === "alchemist") d += 6;
+  if (hasUpgrade("u_fever1")) d += 3;
+  return d;
+}
+
+export function getFeverChargeMult() {
+  let m = 1 + state.skills.catalyst * 0.2;
+  if (state.build === "alchemist") m *= 1.9;
+  if (hasUpgrade("u_fever1")) m *= 1.4;
+  m *= 1 + Math.min(0.6, getCount(state, "runecircle") * 0.04);
+  return m;
+}
+
+// --- COÛTS BULK ---
+export function getCostDiscount() {
+  let d = Math.pow(0.94, state.skills.architect);
+  if (state.build === "architect") d *= 0.90;
+  return d;
+}
+
+export function getSingleCost(b, countOverride = null) {
+  const c = countOverride === null ? getCount(state, b.id) : countOverride;
+  return Math.max(1, Math.floor(b.baseCost * Math.pow(b.growth, c) * getCostDiscount()));
+}
+
+export function getBulkBuyInfo(b, mode = state.buyMult) {
+  const start = getCount(state, b.id);
+  const disc = getCostDiscount();
+  const r = b.growth;
+  const first = b.baseCost * Math.pow(r, start) * disc;
+
+  const totalCostFor = (n) => {
+    if (n <= 0) return 0;
+    if (n === 1) return Math.max(1, Math.floor(first));
+    return Math.max(1, Math.floor(first * (Math.pow(r, n) - 1) / (r - 1)));
+  };
+
+  if (mode === "1") return { qty: 1, cost: totalCostFor(1) };
+  if (mode === "10") return { qty: 10, cost: totalCostFor(10) };
+
+  // MAX
+  let qty = 0;
+  if (state.gold >= totalCostFor(1)) {
+    const est = Math.floor(Math.log(1 + state.gold * (r - 1) / Math.max(1, first)) / Math.log(r));
+    qty = Math.max(1, Math.min(500, est));
+    while (totalCostFor(qty + 1) <= state.gold && qty < 500) qty++;
+    while (qty > 1 && totalCostFor(qty) > state.gold) qty--;
+  }
+  return { qty: Math.max(1, qty), cost: totalCostFor(Math.max(1, qty)), canAfford: state.gold >= totalCostFor(1) };
+}
+
+// --- PRODUCTION & MULTIPLICATEURS ---
+export function getGlobalGoldMult() {
+  let m = (1 + state.totalSealsEarned * 0.25) * getAchievementBonus();
+  if (state.riskMode) m *= 1.6;
+  if (runtime.triumphTimeLeft > 0) m *= 1.5;
+  if (runtime.burnTimeLeft > 0) m *= 0.7;
+  if (state.build === "slayer") {
+    if (state.riskMode) m *= 2.0;
+    else if (runtime.shield < getMaxShield() * 0.8) m *= 1.4;
+  }
+  RUN_UPGRADES.forEach(u => {
+    if (u.mult && u.mult.global && hasUpgrade(u.id)) m *= u.mult.global;
+  });
+  return m;
+}
+
+export function getBuildingGps(b) {
+  const c = getCount(state, b.id);
+  if (c <= 0) return 0;
+  let prod = b.prod * c * getMilestoneMult(c);
+  RUN_UPGRADES.forEach(u => {
+    if (u.mult && u.mult.building === b.id && hasUpgrade(u.id)) prod *= u.mult.v;
+  });
+  return prod;
+}
+
+export function getRawGps() {
+  let sum = BUILDING_DEFS.reduce((s, b) => s + getBuildingGps(b), 0);
+  if (state.build === "alchemist") {
+    const synergyStacks = BUILDING_DEFS.reduce((s, b) => s + Math.floor(getCount(state, b.id) / 5), 0);
+    sum *= 1 + synergyStacks * 0.02;
+  }
+  return sum;
+}
+
+export function getGpsMultiplier() {
+  let m = getGlobalGoldMult() * (1 + state.skills.alchemy * 0.35);
+  if (state.build === "titan") m *= 0.75;
+  else if (state.build === "architect") m *= 1.8;
+  else if (state.build === "alchemist") m *= runtime.feverActive ? 4.0 : 0.85;
+  if (runtime.feverActive && state.build !== "alchemist") m *= 2.0;
+  return m;
+}
+
+export function getGps() {
+  return getRawGps() * getGpsMultiplier();
+}
+
+export function getCritChance() {
+  const h = HAMMERS[Math.min(state.hammerLevel, HAMMERS.length - 1)];
+  let c = h.crit + state.skills.critcore * 0.03;
+  if (state.build === "titan") c += 0.15;
+  if (hasUpgrade("u_click2")) c += 0.05;
+  return Math.min(0.85, c);
+}
+
+export function getCritMult() {
+  const h = HAMMERS[Math.min(state.hammerLevel, HAMMERS.length - 1)];
+  return h.critMult + state.skills.critcore * 0.4;
+}
+
+export function getClickPower(includeCombo = true) {
+  const h = HAMMERS[Math.min(state.hammerLevel, HAMMERS.length - 1)];
+  const skyforgePct = 0.015 * Math.min(20, getCount(state, "skyforge"));
+  const base = 1 + getGps() * (0.08 + skyforgePct);
+  let m = h.mult * (1 + state.skills.titan * 0.55) * getGlobalGoldMult();
+  if (hasUpgrade("u_synergy1")) m *= 1 + Math.min(1.5, getCount(state, "mason") * 0.03);
+  RUN_UPGRADES.forEach(u => {
+    if (u.mult && u.mult.click && hasUpgrade(u.id)) m *= u.mult.click;
+  });
+  if (state.build === "titan") m *= 2.5;
+  else if (state.build === "architect") m *= 0.7;
+  if (runtime.triumphTimeLeft > 0) m *= 1.25;
+  if (runtime.feverActive) m *= state.build === "alchemist" ? 4.0 : 3.0;
+  if (includeCombo) m *= runtime.combo;
+  return Math.max(1, Math.floor(base * m));
+}
+
+export function getGuardDps() {
+  const archers = Math.max(0, getCount(state, "turret"));
+  const knights = Math.max(0, getCount(state, "bastion"));
+  let base = archers * 3.5 + knights * 18;
+  if (base <= 0) return 0;
+  let m = 1 + state.skills.legion * 0.45;
+  if (state.build === "architect") m *= 2.5;
+  RUN_UPGRADES.forEach(u => {
+    if (u.mult && u.mult.guard && hasUpgrade(u.id)) m *= u.mult.guard;
+  });
+  return base * m;
+}
+
+export function getDragonClickDmg(isCrit = false) {
+  let dmg = (14 + state.hammerLevel * 14) * (1 + state.skills.dragonslayer * 0.45);
+  if (state.build === "titan") dmg *= 1.8;
+  if (runtime.feverActive) dmg *= 1.8;
+  if (isCrit) dmg *= 1.75;
+  return Math.max(10, Math.floor(dmg));
+}
+
+export function getEventLootMult() {
+  let m = 1 + state.skills.beacon * 0.45;
+  if (state.riskMode) m *= 1.5;
+  if (state.build === "slayer") m *= 2.5;
+  if (hasUpgrade("u_crow1")) m *= 1.8;
+  return m;
+}
+
+export function getDragonLootMult() {
+  let m = getEventLootMult();
+  RUN_UPGRADES.forEach(u => {
+    if (u.mult && u.mult.dragonLoot && hasUpgrade(u.id)) m *= u.mult.dragonLoot;
+  });
+  return m;
+}
+
+export function canAscend() {
+  return getTotalFloors() >= 25 || state.stats.runGold >= 50000;
+}
+
+export function getPendingSealsRaw() {
+  if (!canAscend()) return 0;
+  const fromGold = Math.floor(Math.pow(state.stats.runGold / 14000, 0.43));
+  const fromFloors = Math.floor(Math.max(0, getTotalFloors() - 15) / 10);
+  const base = Math.max(1, fromGold + fromFloors);
+  let mult = 1 + state.skills.resonance * 0.2;
+  if (state.riskMode) mult *= 1.15;
+  return Math.floor(base * mult) + (state.bonusRunSeals || 0);
+}
+
+export function getNextSealProgress() {
+  const floors = getTotalFloors();
+  if (!canAscend()) {
+    return Math.min(1, Math.max(floors / 25, state.stats.runGold / 50000));
+  }
+  const exact = Math.pow(state.stats.runGold / 14000, 0.43);
+  return Math.min(1, Math.max(0.05, exact - Math.floor(exact)));
+}
+
+export function addGold(amount) {
+  if (amount <= 0 || !isFinite(amount)) return;
+  state.gold += amount;
+  state.stats.runGold += amount;
+  state.stats.totalGold += amount;
+}
+
+export function chargeFever(rawAmount) {
+  if (runtime.feverActive) return;
+  const wasReady = runtime.fever >= 100;
+  runtime.fever = Math.min(100, runtime.fever + rawAmount * getFeverChargeMult());
+  if (!wasReady && runtime.fever >= 100) {
+    playSound("feverReady");
+    showToast("⚡ Fièvre prête ! Appuie sur Espace ou clique le bouton !", "arcane");
+  }
+}
+
+export function activateFever(callbacks, free = false) {
+  if (!free && (runtime.feverActive || runtime.fever < 100)) return false;
+  if (!free) runtime.fever = 0;
+  runtime.feverActive = true;
+  runtime.feverTimeLeft = getFeverDuration();
+  state.stats.totalFevers += 1;
+  playSound("fever");
+  flashScreen("fever");
+  showToast(`🔥 FIÈVRE FORGE ACTIVE (${runtime.feverTimeLeft.toFixed(0)}s) !`, "arcane");
+  if (callbacks && callbacks.onFeverStart) callbacks.onFeverStart();
+  checkAchievements(callbacks);
   return true;
 }
 
-export const spells = { frenzyTimer: 0, frenzyCd: 0, meteorCd: 0 };
-
-export function tickSpells(dt) {
-  if (combo.overheated) {
-    combo.heat = Math.max(0, combo.heat - dt * 16.7); // 6s pour refroidir de 100 à 0
-    if (combo.heat <= 0) {
-      combo.overheated = false;
-      showToast("Marteau refroidi ! Prêt à forger !");
-    }
-  } else {
-    if (combo.delay > 0) combo.delay -= dt;
-    else if (combo.heat > 0) combo.heat = Math.max(0, combo.heat - dt * 20);
-  }
-
-  const cFill = document.getElementById("combo-fill"), cTxt = document.getElementById("combo-text");
-  if (cFill && cTxt) {
-    cFill.style.width = combo.heat + "%";
-    if (combo.overheated) {
-      cTxt.textContent = `SURCHAUFFE (${Math.ceil(combo.heat / 16.7)}s)`;
-      cTxt.style.color = "#ef4444";
-      cFill.style.background = "#ef4444";
-    } else {
-      const m = getComboMult();
-      cTxt.textContent = combo.heat >= 80 ? `ZONE CRITIQUE ×${m.toFixed(1)}` : `Chaleur Forge ×${m.toFixed(1)}`;
-      cTxt.style.color = combo.heat >= 80 ? "#38bdf8" : "#fbbf24";
-      cFill.style.background = combo.heat >= 80 ? "linear-gradient(90deg,#f59e0b,#ef4444)" : "linear-gradient(90deg,#d97706,#fbbf24)";
-    }
-  }
-
-  if (spells.frenzyTimer > 0) spells.frenzyTimer = Math.max(0, spells.frenzyTimer - dt);
-  if (spells.frenzyCd > 0) spells.frenzyCd = Math.max(0, spells.frenzyCd - dt);
-  if (spells.meteorCd > 0) spells.meteorCd = Math.max(0, spells.meteorCd - dt);
-
-  const fBtn = document.getElementById("spell-frenzy-btn");
-  if (fBtn) {
-    fBtn.disabled = spells.frenzyTimer > 0 || spells.frenzyCd > 0;
-    fBtn.textContent = spells.frenzyTimer > 0 ? `Frénésie ×3 (${Math.ceil(spells.frenzyTimer)}s)` : spells.frenzyCd > 0 ? `Frénésie (${Math.ceil(spells.frenzyCd)}s)` : "Frénésie ×3 (15s)";
-  }
-  const mBtn = document.getElementById("spell-meteor-btn");
-  if (mBtn) {
-    mBtn.disabled = spells.meteorCd > 0;
-    mBtn.textContent = spells.meteorCd > 0 ? `Météores (${Math.ceil(spells.meteorCd)}s)` : "Pluie de Météores";
+export function registerComboHit() {
+  const gain = state.build === "titan" ? 0.16 : 0.11;
+  runtime.combo = Math.min(getMaxCombo(), runtime.combo + gain);
+  runtime.comboTimer = 2.6 + state.skills.combo * 0.25;
+  if (runtime.combo > state.stats.bestCombo) {
+    state.stats.bestCombo = Number(runtime.combo.toFixed(2));
   }
 }
-// --- MUSIQUE D'AMBIANCE PROCÉDURALE (WEBAUDIO) ---
-let musicTimer = 0, musicStep = 0;
-const PEACE_NOTES = [220, 261.6, 329.6, 293.7, 392, 329.6, 261.6, 293.7]; // La mineur / Dorien calme
-const BOSS_NOTES = [146.8, 174.6, 220, 164.8, 146.8, 196, 220, 246.9];    // Ré mineur tendu
 
-export function tickMusic(dt) {
-  if (!soundEnabled || !audioCtx || audioCtx.state !== "running") return;
-  const tempo = dragonAttacking ? 0.34 : 0.68;
-  if ((musicTimer -= dt) > 0) return;
-  musicTimer = tempo;
+export function tickTimers(dt) {
+  if (runtime.comboTimer > 0) {
+    runtime.comboTimer -= dt;
+    if (runtime.comboTimer <= 0) {
+      runtime.combo = Math.max(1, runtime.combo - dt * 1.4);
+      if (runtime.combo > 1.01) runtime.comboTimer = 0.05;
+      else runtime.combo = 1;
+    }
+  }
+  if (runtime.feverActive) {
+    runtime.feverTimeLeft -= dt;
+    if (runtime.feverTimeLeft <= 0) {
+      runtime.feverActive = false;
+      runtime.feverTimeLeft = 0;
+      runtime.fever = 0;
+    }
+  }
+  if (runtime.triumphTimeLeft > 0) runtime.triumphTimeLeft = Math.max(0, runtime.triumphTimeLeft - dt);
+  if (runtime.burnTimeLeft > 0) runtime.burnTimeLeft = Math.max(0, runtime.burnTimeLeft - dt);
 
-  const scale = dragonAttacking ? BOSS_NOTES : PEACE_NOTES;
-  const freq = scale[musicStep % scale.length];
-  musicStep++;
-
-  const now = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = dragonAttacking ? "triangle" : "sine";
-  osc.frequency.setValueAtTime(freq, now);
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(dragonAttacking ? 0.045 : 0.032, now + 0.06);
-  gain.gain.exponentialRampToValueAtTime(0.0008, now + tempo * 1.4);
-  osc.connect(gain).connect(audioCtx.destination);
-  osc.start(now);
-  osc.stop(now + tempo * 1.5);
+  const maxS = getMaxShield();
+  if (runtime.shield > maxS) runtime.shield = maxS;
+  if (runtime.shield < maxS && runtime.burnTimeLeft <= 0) {
+    runtime.shield = Math.min(maxS, runtime.shield + getShieldRegen() * dt);
+  }
 }
 
-let audioCtx = null, soundEnabled = true;
-export function playSound(type) {
+// --- FORMATAGE ---
+export function fmt(n) {
+  if (!isFinite(n)) return "0";
+  const abs = Math.abs(n);
+  if (abs < 1000) return Math.floor(n).toLocaleString("fr-FR");
+  const u = ["k", "M", "B", "T", "Qa", "Qi", "Sx", "Sp"];
+  let i = -1, v = n;
+  while (Math.abs(v) >= 1000 && i < u.length - 1) { v /= 1000; i++; }
+  return (Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2)) + " " + u[i];
+}
+
+export function fmtTime(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  return `${m}m ${s % 60}s`;
+}
+
+// --- AUDIO PROCÉDURAL ---
+let audioCtx = null;
+let soundEnabled = true;
+const lastSoundAt = {};
+
+export function playSound(type, pitchScale = 1) {
   if (!soundEnabled) return;
+  const nowMs = performance.now();
+  const minGap = type === "arrow" ? 90 : type === "hammer" ? 35 : 25;
+  if (lastSoundAt[type] && nowMs - lastSoundAt[type] < minGap) return;
+  lastSoundAt[type] = nowMs;
+
   if (!audioCtx) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (Ctx) audioCtx = new Ctx();
@@ -210,445 +625,797 @@ export function playSound(type) {
   if (!audioCtx) return;
   if (audioCtx.state === "suspended") audioCtx.resume();
   const now = audioCtx.currentTime;
-  const tone = (f, endF, d, w, v, del = 0) => {
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = w; o.frequency.setValueAtTime(f, now + del);
-    if (endF) o.frequency.exponentialRampToValueAtTime(endF, now + del + d);
-    g.gain.setValueAtTime(v, now + del);
-    g.gain.exponentialRampToValueAtTime(0.001, now + del + d);
+
+  const tone = (freq, endFreq, dur, wave, vol, delay = 0) => {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = wave;
+    o.frequency.setValueAtTime(Math.max(40, freq), now + delay);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + delay + dur);
+    g.gain.setValueAtTime(0.0001, now + delay);
+    g.gain.linearRampToValueAtTime(vol, now + delay + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
     o.connect(g).connect(audioCtx.destination);
-    o.start(now + del); o.stop(now + del + d + 0.01);
+    o.start(now + delay);
+    o.stop(now + delay + dur + 0.02);
   };
-  const pitch = 1 + (combo.heat / 100) * 0.65;
-  if (type === "hammer") tone(230 * pitch, 65 * pitch, 0.11, "sine", 0.18);
-  else if (type === "crit") tone(540 * pitch, 140 * pitch, 0.12, "triangle", 0.26);
-  else if (type === "buy") { tone(523, null, 0.22, "triangle", 0.15, 0); tone(659, null, 0.25, "triangle", 0.15, 0.06); }
-  else if (type === "crow") { tone(880, 620, 0.09, "sawtooth", 0.11, 0); tone(940, 660, 0.09, "sawtooth", 0.11, 0.11); }
-  else if (type === "arrow") tone(680, 320, 0.07, "sine", 0.05);
-  else if (type === "meteor") { tone(190, 42, 0.55, "sawtooth", 0.25, 0); tone(140, 35, 0.6, "triangle", 0.22, 0.12); }
-  else if (type === "ascend") [392, 494, 587, 784].forEach((f, i) => tone(f, null, 0.4, "triangle", 0.16, i * 0.08));
+
+  if (type === "hammer") tone(210 * pitchScale, 68, 0.1, "sine", 0.17);
+  else if (type === "crit") {
+    tone(520 * pitchScale, 150, 0.13, "triangle", 0.24);
+    tone(1040 * pitchScale, 780, 0.16, "sine", 0.11, 0.02);
+  } else if (type === "buy") {
+    tone(523, null, 0.18, "triangle", 0.14, 0);
+    tone(659, null, 0.22, "triangle", 0.14, 0.06);
+  } else if (type === "upgrade") {
+    [440, 554, 659].forEach((f, i) => tone(f, null, 0.2, "triangle", 0.14, i * 0.055));
+  } else if (type === "crow") {
+    tone(880, 620, 0.09, "sawtooth", 0.09, 0);
+    tone(1120, 860, 0.11, "triangle", 0.11, 0.09);
+  } else if (type === "meteor") {
+    [587, 784, 987, 1174].forEach((f, i) => tone(f, null, 0.22, "sine", 0.12, i * 0.05));
+  } else if (type === "arrow") {
+    tone(720, 310, 0.065, "sine", 0.045);
+  } else if (type === "fireball") {
+    tone(180, 52, 0.28, "sawtooth", 0.15);
+    tone(95, 38, 0.34, "square", 0.06, 0.02);
+  } else if (type === "dragonRoar") {
+    tone(160, 82, 0.45, "sawtooth", 0.16, 0);
+    tone(118, 60, 0.52, "triangle", 0.14, 0.08);
+  } else if (type === "victory") {
+    [392, 494, 587, 784, 988].forEach((f, i) => tone(f, null, 0.32, "triangle", 0.14, i * 0.07));
+  } else if (type === "ascend") {
+    [293, 392, 494, 587, 784, 1174].forEach((f, i) => tone(f, null, 0.45, "triangle", 0.15, i * 0.075));
+  } else if (type === "fever") {
+    [440, 659, 880, 1318].forEach((f, i) => tone(f, f * 1.03, 0.32, "sawtooth", 0.07, i * 0.04));
+  } else if (type === "feverReady") {
+    tone(660, null, 0.16, "sine", 0.12, 0);
+    tone(880, null, 0.25, "sine", 0.12, 0.09);
+  } else if (type === "ach") {
+    [587, 740, 880].forEach((f, i) => tone(f, null, 0.24, "sine", 0.11, i * 0.06));
+  } else if (type === "error") {
+    tone(160, 115, 0.14, "sawtooth", 0.09);
+  }
 }
 
-// --- CALCULS INCRÉMENTAUX EXIGEANTS ---
-export const currentEra = () => ERAS[state.era % ERAS.length];
-export const getTotalFloors = (s = state) => s.items.reduce((sum, it) => sum + it.count * it.floors, 0);
-export const getTrophyMult = () => 1 + state.unlockedTrophies.length * 0.10;
-export const getFrenzyMult = () => (spells.frenzyTimer > 0 ? 3 : 1);
-export const getDragonPenalty = () => (dragonAttacking ? 0.5 : 1.0); // -50% Or/s pendant un siège !
-export const getPrestigeMult = () => (1 + state.totalSealsEarned * 0.25) * (1 + state.skills.alchemy * 0.35) * getTrophyMult() * getFrenzyMult() * (1 + getRelicBonus("gps")) * (1 + getEnchantLevel("runeGold") * 0.25);
-export const getCost = (it) => Math.max(1, Math.floor(it.baseCost * Math.pow(1.22, it.count) * Math.pow(0.94, state.skills.architect) * Math.max(0.45, 1 - getRelicBonus("cost"))));
-export const getEtherCost = (it) => it.etherCost === 0 ? 0 : Math.ceil(it.etherCost * Math.pow(1.18, it.count));
-export const getGps = () => state.items.reduce((sum, it) => sum + it.prod * it.count, 0) * getPrestigeMult() * getDragonPenalty();
-export const getClickPower = () => Math.max(1, Math.floor((1 + getGps() * 0.08) * HAMMERS[Math.min(state.hammerLevel, 3)].mult * (1 + state.skills.titan * 0.5) * getPrestigeMult() * getComboMult() * (1 + getRelicBonus("click")) * (1 + getEnchantLevel("runeClick") * 0.40)));
-export const getPendingPrestige = () => getTotalFloors() < 35 ? 0 : Math.floor((getTotalFloors() - 25) / 10);
-
-export function fmt(n) {
-  if (n < 1000) return Math.floor(n).toLocaleString("fr-FR");
-  const u = ["k", "M", "B", "T", "Qa"]; let i = -1, v = n;
-  while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
-  return v.toFixed(2) + " " + u[i];
-}
-
+// --- TOAST, FLASH & TEXTES FLOTTANTS ---
 let toastTimer = null;
-export function showToast(msg) {
+export function showToast(msg, variant = "") {
   const el = document.getElementById("toast");
   if (!el) return;
-  el.textContent = msg; el.classList.add("show");
+  el.textContent = msg;
+  el.className = "toast show" + (variant ? " " + variant : "");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
 }
 
-export function checkTrophies() {
-  TROPHIES.forEach((t) => {
-    if (!state.unlockedTrophies.includes(t.id) && t.check(state)) {
-      state.unlockedTrophies.push(t.id);
-      playSound("ascend");
-      showToast(`Trophée débloqué : ${t.name} (+10% Or/s) !`);
-    }
-  });
-  const btnCount = document.getElementById("trophy-count");
-  if (btnCount) btnCount.textContent = `${state.unlockedTrophies.length}/${TROPHIES.length}`;
+let flashTimer = null;
+export function flashScreen(kind, duration = 220) {
+  const el = document.getElementById("screen-flash");
+  if (!el) return;
+  el.className = "screen-flash " + kind;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { el.className = "screen-flash"; }, duration);
 }
 
-function applyOfflineProgress() {
-  if (!state.lastSaveTime) return;
-  const elapsedSec = Math.min(8 * 3600, Math.floor((Date.now() - state.lastSaveTime) / 1000));
-  const gps = getGps();
-  if (elapsedSec >= 30 && gps > 0) {
-    const earned = Math.floor(gps * elapsedSec * 0.65);
-    if (earned > 0) {
-      state.gold += earned;
-      setTimeout(() => showToast(`Absence (${Math.floor(elapsedSec / 60)} min) : +${fmt(earned)} Or récoltés !`), 700);
+export function spawnFloatingText(x, y, text, kind = "") {
+  const layer = document.getElementById("floating-layer");
+  if (!layer) return;
+  // Limite pour garder 60fps même lors de gros clics
+  while (layer.children.length > 28) layer.removeChild(layer.firstChild);
+  const el = document.createElement("div");
+  el.className = "float-text" + (kind ? " " + kind : "");
+  el.textContent = text;
+  const jitterX = (Math.random() - 0.5) * 26;
+  el.style.left = `${x + jitterX}px`;
+  el.style.top = `${y}px`;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 1450);
+}
+
+// --- HAUTS FAITS ---
+let unseenAchCount = 0;
+
+export function checkAchievements(callbacks) {
+  const floors = getTotalFloors();
+  if (floors > state.stats.bestFloors) state.stats.bestFloors = floors;
+  let unlockedNow = 0;
+  for (const a of ACHIEVEMENTS) {
+    if (state.achievements.includes(a.id)) continue;
+    if (a.check(state)) {
+      state.achievements.push(a.id);
+      unlockedNow++;
+      unseenAchCount++;
+      playSound("ach");
+      showToast(`🏆 Haut Fait : ${a.name} (+5% Or permanent) !`, "success");
     }
   }
-  state.lastSaveTime = Date.now();
+  if (unlockedNow > 0 && runtime.activeTab === "challenges") {
+    unseenAchCount = 0;
+    renderAchievements();
+  }
+  if (unlockedNow > 0 && callbacks && callbacks.onAchievement) {
+    callbacks.onAchievement();
+  }
 }
 
-export function checkRelicMilestone() {
-  const floors = getTotalFloors(), next = state.nextRelicFloor || 10;
-  if (floors < next || document.getElementById("relic-choice-modal")?.classList.contains("open")) return;
-
-  let modal = document.getElementById("relic-choice-modal");
-  if (!modal) {
-    modal = document.createElement("div");
-    modal.id = "relic-choice-modal";
-    modal.className = "modal-backdrop";
-    modal.innerHTML = `<div class="tree-modal" style="max-width:640px;"><div class="tree-header"><h2>Coffre de Relique (Palier ${next} étages !)</h2><span class="seals-pill">Choisis 1 Relique</span></div><div class="tree-grid" id="relic-choices" style="grid-template-columns:repeat(3,1fr);"></div></div>`;
-    document.body.appendChild(modal);
-  } else { modal.querySelector("h2").textContent = `Coffre de Relique (Palier ${next} étages !)`; }
-
-  const pool = [...RELICS].sort(() => Math.random() - 0.5).slice(0, 3);
-  const grid = document.getElementById("relic-choices");
-  grid.innerHTML = "";
-  pool.forEach((rel) => {
-    const owned = (state.relics || []).filter((id) => id === rel.id).length;
-    const card = document.createElement("div");
-    card.className = "skill-node unlocked";
-    card.innerHTML = `<div><div class="skill-level">Possédée : ×${owned}</div><h3>${rel.name}</h3><p>${rel.desc}</p></div><button class="skill-buy-btn">Choisir</button>`;
-    card.querySelector("button").addEventListener("click", () => {
-      if (!state.relics) state.relics = [];
-      state.relics.push(rel.id);
-      state.nextRelicFloor = next + 10;
-      modal.classList.remove("open");
-      playSound("ascend");
-      showToast(`Relique obtenue : ${rel.name} !`);
-      updateHUD("Jour");
-    });
-    grid.appendChild(card);
-  });
+// --- OFFLINE PROGRESS ---
+export function handleOfflineProgress() {
+  const now = Date.now();
+  const elapsedSec = Math.min(8 * 3600, Math.max(0, (now - (state.lastSavedAt || now)) / 1000));
+  if (elapsedSec < 45) return;
+  const gps = getGps();
+  if (gps < 0.5) return;
+  const gain = Math.floor(gps * elapsedSec * 0.5);
+  if (gain <= 0) return;
+  addGold(gain);
+  const modal = document.getElementById("offline-modal");
+  document.getElementById("offline-desc").textContent =
+    `Absent ${fmtTime(elapsedSec)} : tes bâtisseurs ont produit à 50% de rendement.`;
+  document.getElementById("offline-gain").textContent = `+${fmt(gain)} Or`;
   modal.classList.add("open");
 }
+
+// --- INITIALISATION UI & ÉVÉNEMENTS ---
 export function initUI(callbacks) {
-  applyOfflineProgress();
-
-  const topControls = document.querySelector(".top-controls");
-  if (topControls && !document.getElementById("open-trophies-btn")) {
-    const btn = document.createElement("button");
-    btn.id = "open-trophies-btn";
-    btn.className = "icon-btn";
-    btn.innerHTML = `Trophées (<span id="trophy-count">${state.unlockedTrophies.length}/${TROPHIES.length}</span>)`;
-    topControls.appendChild(btn);
-
-    const modal = document.createElement("div");
-    modal.id = "trophy-modal";
-    modal.className = "modal-backdrop";
-    modal.innerHTML = `<div class="tree-modal"><div class="tree-header"><h2>Salle des Trophées (+10% Or/s chacun)</h2><button class="close-modal-btn" id="close-trophy-btn">Fermer</button></div><div class="tree-grid" id="trophy-grid"></div></div>`;
-    document.body.appendChild(modal);
-
-    btn.addEventListener("click", () => { renderTrophies(); modal.classList.add("open"); });
-    document.getElementById("close-trophy-btn").addEventListener("click", () => modal.classList.remove("open"));
-    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
-  }
-
-    // Bouton Expédition Maritime (débloqué dès l'Ère 2)
-  if (topControls && !document.getElementById("expedition-btn")) {
-    const eBtn = document.createElement("button");
-    eBtn.id = "expedition-btn";
-    eBtn.className = "icon-btn";
-    eBtn.style.borderColor = "#38bdf8";
-    eBtn.textContent = "Expédition ⛵";
-    topControls.appendChild(eBtn);
-
-    eBtn.addEventListener("click", () => {
-      if (state.era < 1) { showToast("Atteins l'Ère 2 (Marbre Solaire) pour débloquer le Galion !"); return; }
-      const now = Date.now();
-      if (state.expeditionEnd > now) return;
-      if (state.expeditionEnd > 0 && state.expeditionEnd <= now) {
-        // Récolter le butin de l'expédition terminée
-        state.expeditionEnd = 0;
-        const etherFound = 3 + state.era * 2;
-        const goldFound = Math.max(1500, Math.floor(getGps() * 90));
-        state.ether += etherFound;
-        state.gold += goldFound;
-        playSound("ascend");
-        showToast(`Le Galion revient ! +${fmt(goldFound)} Or et +${etherFound} Éther ✨ !`);
-        updateHUD("Jour");
-        return;
+  // Onglets panneau droit
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.tab;
+      runtime.activeTab = tab;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + tab));
+      if (tab === "upgrades") renderUpgrades(callbacks);
+      if (tab === "challenges") {
+        unseenAchCount = 0;
+        renderAchievements();
+        renderStats();
       }
-      // Lancer une expédition de 90 secondes
-      state.expeditionEnd = now + 90 * 1000;
-      playSound("buy");
-      showToast("Le Galion lève l'ancre pour 90 secondes !");
-      updateHUD("Jour");
+      updateHUD(runtime.timeLabel, true);
     });
-  }
+  });
 
-  // Injection de l'Atelier d'Alchimie & Transmutation
-  if (topControls && !document.getElementById("open-alchemy-btn")) {
-    const aBtn = document.createElement("button");
-    aBtn.id = "open-alchemy-btn";
-    aBtn.className = "icon-btn";
-    aBtn.style.borderColor = "#38bdf8";
-    aBtn.style.color = "#bae6fd";
-    aBtn.textContent = "Alchimie ✨";
-    topControls.appendChild(aBtn);
+  // Onglets modale Voies / Arbre
+  document.querySelectorAll(".modal-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const mtab = btn.dataset.mtab;
+      runtime.activeModalTab = mtab;
+      document.querySelectorAll(".modal-tab").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".modal-pane").forEach(p => p.classList.toggle("active", p.id === "mtab-" + mtab));
+    });
+  });
 
-    const aModal = document.createElement("div");
-    aModal.id = "alchemy-modal";
-    aModal.className = "modal-backdrop";
-    aModal.innerHTML = `
-      <div class="tree-modal">
-        <div class="tree-header">
-          <h2>Atelier d'Alchimie & Transmutation</h2>
-          <div class="tree-header-right">
-            <span class="seals-pill" style="border-color:#38bdf8;color:#bae6fd;"><span id="modal-ether">0</span> Éther ✨</span>
-            <button class="close-modal-btn" id="close-alchemy-btn">Fermer</button>
-          </div>
-        </div>
-        <div class="forge-card" style="border-color:#fbbf24;">
-          <div class="item-info">
-            <h3>Transmutation Aurique (+1 Éther ✨)</h3>
-            <p>Condense ton Or pur en Éther cristallisé (coût croissant)</p>
-          </div>
-          <button class="buy-btn" id="transmute-btn">Transmuter</button>
-        </div>
-        <div class="tree-grid" id="enchant-grid"></div>
-      </div>
-    `;
-    document.body.appendChild(aModal);
-
-    const renderAlchemy = () => {
-      document.getElementById("modal-ether").textContent = state.ether;
-      const tCost = getTransmuteCost();
-      const tBtn = document.getElementById("transmute-btn");
-      tBtn.textContent = `${fmt(tCost)} Or`;
-      tBtn.disabled = state.gold < tCost;
-
-      const grid = document.getElementById("enchant-grid");
-      grid.innerHTML = "";
-      ENCHANTS.forEach((en) => {
-        const lvl = getEnchantLevel(en.id), max = lvl >= en.max, eCost = en.baseEther + lvl * en.stepEther;
-        const card = document.createElement("div");
-        card.className = "skill-node" + (lvl > 0 ? " unlocked" : "");
-        card.innerHTML = `<div><div class="skill-level">Niveau ${lvl} / ${en.max}</div><h3>${en.name}</h3><p>${en.desc}</p></div><button class="skill-buy-btn" style="background:#0284c7;" ${max || state.ether < eCost ? "disabled" : ""}>${max ? "Niveau Max" : `Enchanter (${eCost} ✨)`}</button>`;
-        card.querySelector("button").addEventListener("click", () => {
-          if (max || state.ether < eCost) return;
-          state.ether -= eCost;
-          if (!state.enchants) state.enchants = {};
-          state.enchants[en.id] = lvl + 1;
-          playSound("ascend");
-          renderAlchemy();
-          renderShop(callbacks);
-          updateHUD("Jour");
-        });
-        grid.appendChild(card);
-      });
-    };
-
-    document.getElementById("transmute-btn").addEventListener("click", () => {
-      const tCost = getTransmuteCost();
-      if (state.gold < tCost) return;
-      state.gold -= tCost;
-      state.ether += 1;
-      state.transmuteCount = (state.transmuteCount || 0) + 1;
-      playSound("buy");
-      showToast("Transmutation réussie : +1 Éther Pur ✨ !");
-      renderAlchemy();
+  // Buy mult ×1 / ×10 / MAX
+  document.querySelectorAll(".mult-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.buyMult = btn.dataset.mult;
+      document.querySelectorAll(".mult-btn").forEach(b => b.classList.toggle("active", b === btn));
       renderShop(callbacks);
-      updateHUD("Jour");
+      updateHUD(runtime.timeLabel, true);
     });
+  });
 
-    aBtn.addEventListener("click", () => { renderAlchemy(); aModal.classList.add("open"); });
-    document.getElementById("close-alchemy-btn").addEventListener("click", () => aModal.classList.remove("open"));
-    aModal.addEventListener("click", (e) => { if (e.target === aModal) aModal.classList.remove("open"); });
-  }
-
-  if (!document.getElementById("spell-bar")) {
-    const bar = document.createElement("div");
-    bar.id = "spell-bar";
-    bar.style.cssText = "position:fixed;bottom:48px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:25;";
-    bar.innerHTML = `<button id="spell-frenzy-btn" class="buy-btn" style="background:linear-gradient(135deg,#d97706,#ea580c);padding:9px 14px;border:1px solid #fde047;">Frénésie ×3 (15s)</button><button id="spell-meteor-btn" class="buy-btn" style="background:linear-gradient(135deg,#dc2626,#7e22ce);padding:9px 14px;border:1px solid #f43f5e;">Pluie de Météores</button>`;
-    document.body.appendChild(bar);
-
-    document.getElementById("spell-frenzy-btn").addEventListener("click", () => {
-      if (spells.frenzyCd > 0 || spells.frenzyTimer > 0) return;
-      spells.frenzyTimer = 15; spells.frenzyCd = 55; state.stats.spells += 1;
-      playSound("ascend"); checkTrophies();
-      showToast("FRÉNÉSIE DU FORGERON ! Production & Clics ×3 pendant 15s !");
-      if (callbacks.onFrenzyStart) callbacks.onFrenzyStart();
-    });
-
-    document.getElementById("spell-meteor-btn").addEventListener("click", () => {
-      if (spells.meteorCd > 0) return;
-      spells.meteorCd = 75; state.stats.spells += 1;
-      playSound("meteor"); checkTrophies();
-      if (callbacks.onCastMeteor) callbacks.onCastMeteor();
-    });
-  }
-
+  // Son
   document.getElementById("sound-btn").addEventListener("click", (e) => {
     soundEnabled = !soundEnabled;
-    e.target.textContent = soundEnabled ? "Son : Activé" : "Son : Coupé";
-    e.target.classList.toggle("active", soundEnabled);
+    e.currentTarget.textContent = soundEnabled ? "🔊 Son" : "🔇 Muet";
+    e.currentTarget.classList.toggle("active", soundEnabled);
     if (soundEnabled) playSound("buy");
   });
 
+  // Photo
   document.getElementById("photo-btn").addEventListener("click", (e) => {
     const on = document.body.classList.toggle("photo-mode");
-    e.target.textContent = on ? "Quitter Photo" : "Mode Photo";
-    e.target.classList.toggle("active", on);
+    e.currentTarget.textContent = on ? "Quitter Photo" : "📷 Photo";
+    e.currentTarget.classList.toggle("active", on);
   });
 
+  // Pacte de risque (2 boutons synchronisés)
+  const toggleRisk = () => {
+    state.riskMode = !state.riskMode;
+    playSound(state.riskMode ? "dragonRoar" : "buy");
+    showToast(
+      state.riskMode ? "⚔ Pacte de Risque ACTIVÉ ! Or ×1.6, Dragons renforcés !" : "Pacte de Risque désactivé.",
+      state.riskMode ? "danger" : ""
+    );
+    if (callbacks.onRiskToggle) callbacks.onRiskToggle(state.riskMode);
+    updateHUD(runtime.timeLabel, true);
+  };
+  document.getElementById("risk-quick-btn").addEventListener("click", toggleRisk);
+  document.getElementById("risk-toggle-btn").addEventListener("click", toggleRisk);
+
+  // Fièvre
+  document.getElementById("fever-btn").addEventListener("click", () => activateFever(callbacks));
+
+  // Réparer le bouclier
+  document.getElementById("repair-btn").addEventListener("click", () => {
+    const cost = getRepairCost();
+    if (cost <= 0 || state.gold < cost) return;
+    state.gold -= cost;
+    runtime.shield = getMaxShield();
+    runtime.burnTimeLeft = 0;
+    playSound("upgrade");
+    showToast("🛡 Bouclier intégralement restauré !", "success");
+    updateHUD(runtime.timeLabel, true);
+  });
+
+  // Modale Arbre & Voies
   const treeModal = document.getElementById("tree-modal");
-  document.getElementById("open-tree-btn").addEventListener("click", () => { renderSkillTree(callbacks); treeModal.classList.add("open"); });
+  const openTree = () => {
+    renderBuilds(callbacks);
+    renderSkillTree(callbacks);
+    document.getElementById("modal-seals").textContent = state.seals;
+    treeModal.classList.add("open");
+  };
+  document.getElementById("open-tree-btn").addEventListener("click", openTree);
   document.getElementById("close-tree-btn").addEventListener("click", () => treeModal.classList.remove("open"));
   treeModal.addEventListener("click", (e) => { if (e.target === treeModal) treeModal.classList.remove("open"); });
 
+  // Respec Arbre
+  document.getElementById("respec-btn").addEventListener("click", () => {
+    let refund = 0;
+    for (const sk of ASCENSION_SKILLS) {
+      const lvl = state.skills[sk.id] || 0;
+      for (let i = 0; i < lvl; i++) refund += sk.baseCost + i * sk.stepCost;
+      state.skills[sk.id] = 0;
+    }
+    if (refund <= 0) { showToast("Aucun Sceau à rembourser."); return; }
+    state.seals += refund;
+    playSound("ascend");
+    showToast(`Arbre réinitialisé : +${refund} Sceaux remboursés !`, "arcane");
+    renderSkillTree(callbacks);
+    renderShop(callbacks);
+    updateHUD(runtime.timeLabel, true);
+  });
+
+  // Fermer offline modal
+  document.getElementById("close-offline-btn").addEventListener("click", () => {
+    document.getElementById("offline-modal").classList.remove("open");
+    playSound("victory");
+  });
+
+  // Forger marteau
   document.getElementById("upgrade-hammer-btn").addEventListener("click", () => {
     if (state.hammerLevel >= HAMMERS.length - 1) return;
     const next = HAMMERS[state.hammerLevel + 1];
-    if (state.gold < next.cost || state.ether < next.etherCost) return;
+    if (state.gold < next.cost) return;
     state.gold -= next.cost;
-    state.ether -= next.etherCost;
     state.hammerLevel += 1;
     callbacks.onHammerUpgrade();
-    playSound("buy");
-    showToast(`Forgé : ${next.name} !`);
-    checkTrophies();
-    updateHUD("Jour");
+    playSound("upgrade");
+    flashScreen("loot", 180);
+    showToast(`⚒ Forgé : ${next.name} !`, "success");
+    updateHUD(runtime.timeLabel, true);
   });
 
+  // Ascension
   document.getElementById("prestige-btn").addEventListener("click", () => {
-    const pend = getPendingPrestige();
+    const pend = getPendingSealsRaw();
     if (pend <= 0) return;
     callbacks.onAscend();
     playSound("ascend");
-    state.seals += pend; state.totalSealsEarned += pend;
-    state.era += 1; state.gold = 0; state.nextRelicFloor = 10;
-    state.items.forEach(it => it.count = 0);
+    flashScreen("ascend", 420);
+    state.seals += pend;
+    state.totalSealsEarned += pend;
+    state.bonusRunSeals = 0;
+    state.era += 1;
+    state.buildSwappedFree = true;
+    const startGold = state.skills.steward > 0 ? 150 * state.skills.steward * state.skills.steward : 0;
+    state.gold = startGold;
+    state.hammerLevel = 0;
+    state.upgrades = [];
+    state.stats.runGold = startGold;
+    state.stats.runClicks = 0;
+    state.stats.runDragons = 0;
+    BUILDING_DEFS.forEach(b => state.counts[b.id] = 0);
+
+    runtime.combo = 1;
+    runtime.comboTimer = 0;
+    runtime.fever = 0;
+    runtime.feverActive = false;
+    runtime.feverTimeLeft = 0;
+    runtime.triumphTimeLeft = 0;
+    runtime.burnTimeLeft = 0;
+    runtime.shield = getMaxShield();
+    runtime.dragonsDefeatedThisEra = 0;
+
+    callbacks.onHammerUpgrade();
     callbacks.onTowerChange(false);
     renderShop(callbacks);
-    checkTrophies();
-    updateHUD("Jour");
-    showToast(`Ascension ! +${pend} Sceau${pend > 1 ? "x" : ""} gagné${pend > 1 ? "s" : ""} !`);
+    renderUpgrades(callbacks);
+    checkAchievements(callbacks);
+    updateHUD(runtime.timeLabel, true);
+    showToast(`✦ Ascension vers l'Ère ${state.era + 1} ! +${pend} Sceau${pend > 1 ? "x" : ""} !`, "arcane");
+    saveGame();
+  });
+
+  // Export / Import / Reset
+  document.getElementById("export-btn").addEventListener("click", () => {
+    saveGame();
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(encoded).then(
+        () => showToast("Sauvegarde copiée dans le presse-papiers !", "success"),
+        () => prompt("Copie ce code de sauvegarde :", encoded)
+      );
+    } else {
+      prompt("Copie ce code de sauvegarde :", encoded);
+    }
+  });
+
+  document.getElementById("import-btn").addEventListener("click", () => {
+    const code = prompt("Colle ton code de sauvegarde :");
+    if (!code) return;
+    try {
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+      if (!parsed || typeof parsed !== "object") throw new Error("invalid");
+      localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+      state = loadAndMigrateState();
+      runtime.shield = getMaxShield();
+      callbacks.onHammerUpgrade();
+      callbacks.onTowerChange(false);
+      renderShop(callbacks);
+      renderUpgrades(callbacks);
+      renderAchievements();
+      updateHUD(runtime.timeLabel, true);
+      showToast("Sauvegarde importée !", "success");
+    } catch {
+      playSound("error");
+      showToast("Code de sauvegarde invalide.", "danger");
+    }
   });
 
   document.getElementById("reset-btn").addEventListener("click", () => {
     if (confirm("Tout effacer et revenir à l'Ère 1 ?")) {
-      resetState(); callbacks.onHammerUpgrade(); callbacks.onTowerChange(false);
-      renderShop(callbacks); checkTrophies(); updateHUD("Jour");
+      resetState();
+      callbacks.onHammerUpgrade();
+      callbacks.onTowerChange(false);
+      renderShop(callbacks);
+      renderUpgrades(callbacks);
+      renderAchievements();
+      renderStats();
+      updateHUD(runtime.timeLabel, true);
     }
   });
-  checkTrophies();
+
+  // Raccourcis clavier
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (runtime.fever >= 100 && !runtime.feverActive) activateFever(callbacks);
+      else if (callbacks.onCenterStrike) callbacks.onCenterStrike();
+    } else if (e.key.toLowerCase() === "t") {
+      if (treeModal.classList.contains("open")) treeModal.classList.remove("open");
+      else openTree();
+    } else if (e.key.toLowerCase() === "p") {
+      document.getElementById("photo-btn").click();
+    } else if (e.key === "Escape") {
+      treeModal.classList.remove("open");
+    }
+  });
+
+  renderBuilds(callbacks);
+  renderSkillTree(callbacks);
+  renderUpgrades(callbacks);
+  renderAchievements();
+  renderStats();
 }
 
-export function renderTrophies() {
-  const grid = document.getElementById("trophy-grid");
+// --- RENDU VOIES (BUILDS) ---
+export function renderBuilds(callbacks) {
+  const grid = document.getElementById("builds-grid");
   if (!grid) return;
   grid.innerHTML = "";
-  TROPHIES.forEach((t) => {
-    const ok = state.unlockedTrophies.includes(t.id);
-    const node = document.createElement("div");
-    node.className = "skill-node" + (ok ? " unlocked" : "");
-    node.innerHTML = `<div><div class="skill-level">${ok ? "Débloqué (+10% Or/s)" : "Verrouillé"}</div><h3>${t.name}</h3><p>${t.desc}</p></div>`;
-    grid.appendChild(node);
+  const isFree = state.build === "none" || state.buildSwappedFree || state.totalSealsEarned === 0;
+  const swapCost = isFree ? 0 : 1;
+
+  BUILDS.forEach(b => {
+    const selected = state.build === b.id;
+    const card = document.createElement("div");
+    card.className = "build-card" + (selected ? " selected" : "");
+    card.innerHTML = `
+      <div>
+        <div class="build-head">
+          <span class="build-icon">${b.icon}</span>
+          <div>
+            <div class="build-tag">${b.tag}</div>
+            <h3>${b.name}</h3>
+          </div>
+        </div>
+        <ul class="build-pros">${b.pros.map(p => `<li>${p}</li>`).join("")}</ul>
+        <div class="build-con">${b.con}</div>
+      </div>
+      <button class="skill-buy-btn ${selected ? "selected" : ""}" ${selected || state.seals < swapCost ? "disabled" : ""}>
+        ${selected ? "✓ Voie Active" : swapCost === 0 ? "Choisir (Gratuit)" : `Adopter (${swapCost} Sceau)`}
+      </button>
+    `;
+    card.querySelector("button").addEventListener("click", () => {
+      if (selected || state.seals < swapCost) return;
+      state.seals -= swapCost;
+      state.build = b.id;
+      if (swapCost === 0 && state.totalSealsEarned > 0) state.buildSwappedFree = false;
+      playSound("ascend");
+      showToast(`${b.icon} Voie adoptée : ${b.name} !`, "arcane");
+      renderBuilds(callbacks);
+      renderShop(callbacks);
+      checkAchievements(callbacks);
+      updateHUD(runtime.timeLabel, true);
+      saveGame();
+    });
+    grid.appendChild(card);
   });
 }
 
+// --- RENDU ARBRE DE COMPÉTENCES (3 BRANCHES) ---
 export function renderSkillTree(callbacks) {
   document.getElementById("modal-seals").textContent = state.seals;
   const grid = document.getElementById("tree-grid");
+  if (!grid) return;
   grid.innerHTML = "";
-  ASCENSION_SKILLS.forEach((sk) => {
-    const lvl = state.skills[sk.id] || 0, max = lvl >= sk.maxLevel, cost = sk.baseCost + lvl * sk.stepCost;
-    const node = document.createElement("div");
-    node.className = "skill-node" + (lvl > 0 ? " unlocked" : "");
-    node.innerHTML = `<div><div class="skill-level">Rang ${lvl} / ${sk.maxLevel}</div><h3>${sk.name}</h3><p>${sk.desc}</p></div><button class="skill-buy-btn" ${max || state.seals < cost ? "disabled" : ""}>${max ? "Niveau Max" : `Améliorer (${cost} Sceau${cost > 1 ? "x" : ""})`}</button>`;
-    node.querySelector("button").addEventListener("click", () => {
-      if (max || state.seals < cost) return;
-      state.seals -= cost; state.skills[sk.id] = lvl + 1;
-      playSound("ascend"); renderSkillTree(callbacks); if (callbacks) renderShop(callbacks); updateHUD("Jour");
+
+  const branches = [
+    { key: "forge", label: "⚔ Forge (Actif)" },
+    { key: "kingdom", label: "🏰 Royaume (Idle)" },
+    { key: "arcane", label: "✦ Arcane (Méta)" }
+  ];
+
+  branches.forEach(br => {
+    const col = document.createElement("div");
+    col.className = "branch-col";
+    col.innerHTML = `<div class="branch-title ${br.key}">${br.label}</div>`;
+    ASCENSION_SKILLS.filter(s => s.branch === br.key).forEach(sk => {
+      const lvl = state.skills[sk.id] || 0;
+      const max = lvl >= sk.maxLevel;
+      const cost = sk.baseCost + lvl * sk.stepCost;
+      const node = document.createElement("div");
+      node.className = "skill-node" + (lvl > 0 ? " unlocked" : "");
+      node.innerHTML = `
+        <div>
+          <div class="skill-level">Rang ${lvl} / ${sk.maxLevel}</div>
+          <h3>${sk.name}</h3>
+          <p>${sk.desc}</p>
+        </div>
+        <button class="skill-buy-btn" ${max || state.seals < cost ? "disabled" : ""}>
+          ${max ? "Max" : `${cost} Sceau${cost > 1 ? "x" : ""}`}
+        </button>
+      `;
+      node.querySelector("button").addEventListener("click", () => {
+        if (max || state.seals < cost) return;
+        state.seals -= cost;
+        state.skills[sk.id] = lvl + 1;
+        playSound("ascend");
+        renderSkillTree(callbacks);
+        renderBuilds(callbacks);
+        renderShop(callbacks);
+        updateHUD(runtime.timeLabel, true);
+        saveGame();
+      });
+      col.appendChild(node);
     });
-    grid.appendChild(node);
+    grid.appendChild(col);
   });
 }
 
+// --- RENDU BOUTIQUE (BÂTIMENTS) ---
 export function renderShop(callbacks) {
   const list = document.getElementById("shop-list");
+  if (!list) return;
   list.innerHTML = "";
-  state.items.forEach((item, idx) => {
-    const cost = getCost(item), eCost = getEtherCost(item);
+
+  BUILDING_DEFS.forEach((b, idx) => {
+    const unlocked = isBuildingUnlocked(b);
+    const count = getCount(state, b.id);
+    const bulk = getBulkBuyInfo(b);
+    const mMult = getMilestoneMult(count);
+    const nextM = getNextMilestone(count);
+    const prevM = nextM ? (MILESTONES[MILESTONES.indexOf(nextM) - 1] || 0) : 0;
+    const pct = nextM ? Math.min(100, ((count - prevM) / (nextM - prevM)) * 100) : 100;
+    const gpsMult = getGpsMultiplier();
+    const displayProd = unlocked ? (count > 0 ? getBuildingGps(b) * gpsMult : b.prod * mMult * gpsMult) : b.prod;
+
     const div = document.createElement("div");
-    div.className = "item";
-    const costLabel = eCost > 0 ? `${fmt(cost)} Or<br><span style="color:#38bdf8;font-size:0.72rem;">+ ${eCost} Éther ✨</span>` : `${fmt(cost)} Or`;
-    div.innerHTML = `<div class="item-info"><h3>${item.name} (${item.count})</h3><p>${item.desc}</p></div><button class="buy-btn" id="buy-${idx}" ${state.gold < cost || state.ether < eCost ? "disabled" : ""}>${costLabel}</button>`;
-    div.querySelector("button").addEventListener("click", () => {
-      if (state.gold < cost || state.ether < eCost) return;
-      state.gold -= cost; state.ether -= eCost; item.count += 1;
-      playSound("buy"); callbacks.onTowerChange(true); renderShop(callbacks); checkTrophies(); updateHUD("Jour");
-    });
+    div.className = "item" + (!unlocked ? " locked" : "") + (unlocked && state.gold >= bulk.cost ? " affordable" : "");
+    div.id = `shop-card-${b.id}`;
+    if (!unlocked) {
+      div.innerHTML = `
+        <div class="item-body">
+          <h3>🔒 ${b.name}</h3>
+          <p>Débloqué à ${fmt(b.unlockGold)} Or cumulés cette Ère</p>
+        </div>
+        <button class="buy-btn" id="buy-${idx}" disabled>Verrouillé</button>
+      `;
+    } else {
+      const canBuy = state.gold >= bulk.cost;
+      div.innerHTML = `
+        <div class="item-body">
+          <div class="item-top">
+            <h3>${b.icon} ${b.name}</h3>
+            <span class="count-pill">${count}${mMult > 1 ? ` • ×${mMult}` : ""}</span>
+          </div>
+          <p>${b.shortDesc} • +${b.floors} ét.</p>
+          <div class="item-meta">
+            <span>${count > 0 ? `${fmt(displayProd)} Or/s` : `+${fmt(displayProd)} Or/s`}</span>
+            <span>${nextM ? `Palier ${count}/${nextM} (×2)` : "Paliers Max"}</span>
+          </div>
+          <div class="milestone-track"><div class="milestone-fill" style="width:${pct}%"></div></div>
+        </div>
+        <button class="buy-btn" id="buy-${idx}" ${canBuy ? "" : "disabled"}>
+          ${fmt(bulk.cost)} Or
+          <span class="buy-qty">+${bulk.qty}</span>
+        </button>
+      `;
+      div.querySelector("button").addEventListener("click", () => {
+        const nowBulk = getBulkBuyInfo(b);
+        if (state.gold < nowBulk.cost) return;
+        const oldM = getMilestoneMult(getCount(state, b.id));
+        state.gold -= nowBulk.cost;
+        state.counts[b.id] = getCount(state, b.id) + nowBulk.qty;
+        const newM = getMilestoneMult(state.counts[b.id]);
+        if (newM > oldM) {
+          playSound("victory");
+          showToast(`✨ Palier atteint ! ${b.name} ×2 Or/s !`, "success");
+        } else {
+          playSound("buy");
+        }
+        callbacks.onTowerChange(true);
+        checkAchievements(callbacks);
+        renderShop(callbacks);
+        if (runtime.activeTab === "upgrades") renderUpgrades(callbacks);
+        updateHUD(runtime.timeLabel, true);
+      });
+    }
     list.appendChild(div);
   });
 }
-export function updateHUD(timeLabel) {
-  checkRelicMilestone();
 
+// --- RENDU ATELIER (AMÉLIORATIONS) ---
+export function renderUpgrades(callbacks) {
+  const list = document.getElementById("upgrades-list");
+  if (!list) return;
+  document.getElementById("upgrades-owned").textContent = `${state.upgrades.length}/${RUN_UPGRADES.length}`;
+  list.innerHTML = "";
+
+  const available = RUN_UPGRADES.filter(u => !hasUpgrade(u.id) && u.req(state));
+  if (available.length === 0) {
+    list.innerHTML = `<div class="pane-desc" style="text-align:center;padding:16px 6px;">${
+      state.upgrades.length >= RUN_UPGRADES.length
+        ? "Toutes les améliorations de cette Ère sont acquises !"
+        : "Construis plus d'étages et gagne de l'Or pour débloquer de nouvelles améliorations."
+    }</div>`;
+    return;
+  }
+
+  available.sort((a, b) => a.cost - b.cost).forEach(u => {
+    const canBuy = state.gold >= u.cost;
+    const card = document.createElement("div");
+    card.className = "upgrade-card" + (canBuy ? " affordable" : "");
+    card.dataset.uid = u.id;
+    card.innerHTML = `
+      <div class="item-info">
+        <h3>${u.name}</h3>
+        <p>${u.desc}</p>
+      </div>
+      <button class="forge-btn" ${canBuy ? "" : "disabled"}>${fmt(u.cost)} Or</button>
+    `;
+    card.querySelector("button").addEventListener("click", () => {
+      if (state.gold < u.cost || hasUpgrade(u.id)) return;
+      state.gold -= u.cost;
+      state.upgrades.push(u.id);
+      playSound("upgrade");
+      showToast(`🔧 Recherche : ${u.name} !`, "success");
+      renderUpgrades(callbacks);
+      renderShop(callbacks);
+      updateHUD(runtime.timeLabel, true);
+    });
+    list.appendChild(card);
+  });
+}
+
+// --- RENDU HAUTS FAITS & STATS ---
+export function renderAchievements() {
+  const list = document.getElementById("achievements-list");
+  if (!list) return;
+  document.getElementById("ach-count").textContent = `${state.achievements.length}/${ACHIEVEMENTS.length}`;
+  document.getElementById("ach-bonus").textContent = `+${state.achievements.length * 5}% Or`;
+  list.innerHTML = "";
+  const sorted = [...ACHIEVEMENTS].sort((a, b) => {
+    const ad = state.achievements.includes(a.id) ? 0 : 1;
+    const bd = state.achievements.includes(b.id) ? 0 : 1;
+    return ad - bd;
+  });
+  sorted.forEach(a => {
+    const done = state.achievements.includes(a.id);
+    const el = document.createElement("div");
+    el.className = "ach-item" + (done ? " done" : "");
+    el.innerHTML = `<div class="ach-icon">${done ? a.icon : "🔒"}</div><div class="ach-text"><h4>${a.name}</h4><p>${a.desc}</p></div>`;
+    list.appendChild(el);
+  });
+}
+
+export function renderStats() {
+  const grid = document.getElementById("stats-grid");
+  if (!grid) return;
+  const rows = [
+    ["Or (cette Ère)", fmt(state.stats.runGold)],
+    ["Or (total)", fmt(state.stats.totalGold)],
+    ["Record Étages", state.stats.bestFloors.toLocaleString("fr-FR")],
+    ["Record Combo", `×${state.stats.bestCombo.toFixed(1)}`],
+    ["Dragons vaincus", state.stats.totalDragons],
+    ["Anciens vaincus", state.stats.totalAncients],
+    ["Événements", state.stats.totalEvents],
+    ["DPS Gardes", fmt(getGuardDps())]
+  ];
+  grid.innerHTML = rows.map(([k, v]) => `<div class="stat-box"><div class="stat-label">${k}</div><div class="stat-val">${v}</div></div>`).join("");
+}
+
+// --- HUD RAPIDE & THROTTLÉ ---
+let lastSlowHudMs = 0;
+let lastUnlockedCount = -1;
+
+export function updateHUD(timeLabel, forceSlow = false) {
+  runtime.timeLabel = timeLabel || runtime.timeLabel;
+  const nowMs = performance.now();
+  const era = currentEra();
+  const floors = getTotalFloors();
+  const gps = getGps();
+  const clickVal = getClickPower();
+  const build = currentBuild();
+
+  // Valeurs temps réel
+  document.getElementById("gold").textContent = fmt(state.gold) + " Or";
+  document.getElementById("gps").textContent = fmt(gps);
+  document.getElementById("height-m").textContent = (12 + floors * 4).toLocaleString("fr-FR");
+  document.getElementById("click-val").textContent = fmt(clickVal);
+
+  // Bouclier
+  const maxS = getMaxShield();
+  const shPct = Math.max(0, Math.min(100, (runtime.shield / maxS) * 100));
+  document.getElementById("shield-text").textContent = `${Math.ceil(runtime.shield)} / ${maxS}`;
+  const shFill = document.getElementById("shield-fill");
+  shFill.style.width = `${shPct}%`;
+  shFill.classList.toggle("low", shPct < 35);
+  document.getElementById("shield-card").classList.toggle("burn", runtime.burnTimeLeft > 0);
+  const repCost = getRepairCost();
+  const repBtn = document.getElementById("repair-btn");
+  if (repCost <= 0) {
+    repBtn.disabled = true;
+    repBtn.textContent = "Intact";
+  } else {
+    repBtn.disabled = state.gold < repCost;
+    repBtn.textContent = `Réparer ${fmt(repCost)}`;
+  }
+
+  // Combo
+  const maxC = getMaxCombo();
+  document.getElementById("combo-text").textContent = `×${runtime.combo.toFixed(1)}`;
+  document.getElementById("combo-fill").style.width = `${Math.max(0, ((runtime.combo - 1) / (maxC - 1)) * 100)}%`;
+
+  // Fièvre
+  const fBtn = document.getElementById("fever-btn");
+  const fFill = document.getElementById("fever-fill");
+  const fText = document.getElementById("fever-text");
   const hudTop = document.querySelector(".hud-top");
-  if (hudTop && !document.getElementById("quest-box")) {
-    hudTop.style.pointerEvents = "auto";
-    const box = document.createElement("div");
-    box.id = "quest-box";
-    box.style.cssText = "margin-top:8px;padding-top:7px;border-top:1px solid rgba(251,191,36,0.25);display:flex;flex-direction:column;gap:5px;font-size:0.76rem;";
-    box.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><span id="combo-text" style="font-weight:800;color:#fbbf24;min-width:125px;text-align:left;">Chaleur Forge ×1.0</span><div style="flex:1;height:6px;background:#1e293b;border-radius:99px;overflow:hidden;"><div id="combo-fill" style="height:100%;width:0%;background:#f59e0b;transition:width 0.08s linear;"></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span id="quest-title" style="color:#e2e8f0;font-weight:700;">Objectif</span><button id="quest-claim-btn" class="buy-btn" style="padding:3px 9px;font-size:0.73rem;min-width:auto;">0/1</button></div>`;
-    hudTop.appendChild(box);
+  if (runtime.feverActive) {
+    const pct = (runtime.feverTimeLeft / getFeverDuration()) * 100;
+    fFill.style.width = `${Math.max(0, pct)}%`;
+    fText.textContent = `🔥 FIÈVRE ${runtime.feverTimeLeft.toFixed(1)}s`;
+    fBtn.disabled = true;
+    fBtn.className = "fever-btn active";
+    hudTop.classList.add("fever-active");
+  } else if (runtime.fever >= 100) {
+    fFill.style.width = "100%";
+    fText.textContent = "⚡ ACTIVER FIÈVRE !";
+    fBtn.disabled = false;
+    fBtn.className = "fever-btn ready";
+    hudTop.classList.remove("fever-active");
+  } else {
+    fFill.style.width = `${runtime.fever}%`;
+    fText.textContent = `⚡ Fièvre ${Math.floor(runtime.fever)}%`;
+    fBtn.disabled = true;
+    fBtn.className = "fever-btn";
+    hudTop.classList.remove("fever-active");
+  }
 
-    document.getElementById("quest-claim-btn").addEventListener("click", () => {
-      const idx = state.questIndex || 0, q = QUESTS[idx % QUESTS.length], mult = Math.floor(idx / QUESTS.length) + 1;
-      if (q.val(state) < q.target * mult) return;
-      if (q.type === "gold") state.gold += q.reward * mult;
-      else if (q.type === "ether") state.ether += q.reward * mult;
-      else { state.seals += q.reward; state.totalSealsEarned += q.reward; }
-      state.questIndex = idx + 1;
-      playSound("ascend"); showToast(`Objectif accompli : ${q.label} !`); updateHUD(timeLabel);
+  if (!forceSlow && nowMs - lastSlowHudMs < 140) return;
+  lastSlowHudMs = nowMs;
+
+  // Infos moins fréquentes
+  const topSeals = document.getElementById("top-seals");
+  topSeals.textContent = state.seals;
+  topSeals.classList.toggle("pulse", state.seals > 0);
+  document.getElementById("era-label").textContent = `Ère ${state.era + 1} • ${era.name} • ${runtime.timeLabel}`;
+  document.getElementById("build-pill").textContent = build ? `${build.icon} ${build.name}` : "Voie : Libre";
+
+  // Risk buttons
+  const riskQ = document.getElementById("risk-quick-btn");
+  riskQ.textContent = state.riskMode ? "⚔ Pacte : ON" : "⚔ Pacte : Off";
+  riskQ.classList.toggle("risk-on", state.riskMode);
+  const riskT = document.getElementById("risk-toggle-btn");
+  riskT.textContent = state.riskMode ? "Désactiver" : "Activer";
+  riskT.classList.toggle("on", state.riskMode);
+  document.getElementById("risk-card").classList.toggle("on", state.riskMode);
+
+  // Buff chips
+  const buffs = [];
+  if (runtime.feverActive) buffs.push(`<span class="buff-chip fever">🔥 Fièvre ${Math.ceil(runtime.feverTimeLeft)}s</span>`);
+  if (runtime.triumphTimeLeft > 0) buffs.push(`<span class="buff-chip triumph">🏆 Triomphe +50% Or (${Math.ceil(runtime.triumphTimeLeft)}s)</span>`);
+  if (runtime.burnTimeLeft > 0) buffs.push(`<span class="buff-chip burn">🔥 Brûlure -30% Or (${Math.ceil(runtime.burnTimeLeft)}s)</span>`);
+  if (state.riskMode) buffs.push(`<span class="buff-chip risk">⚔ Pacte ×1.6 Or</span>`);
+  document.getElementById("active-buffs").innerHTML = buffs.join("");
+
+  // Marteau
+  const curH = HAMMERS[Math.min(state.hammerLevel, HAMMERS.length - 1)];
+  document.getElementById("hammer-tier").textContent = `Niv. ${state.hammerLevel + 1}/${HAMMERS.length}`;
+  document.getElementById("hammer-name").textContent = curH.name;
+  document.getElementById("hammer-desc").textContent =
+    `Clic ×${curH.mult} • ${Math.round(getCritChance() * 100)}% Crit (×${getCritMult().toFixed(1)})`;
+  const hBtn = document.getElementById("upgrade-hammer-btn");
+  if (state.hammerLevel >= HAMMERS.length - 1) {
+    hBtn.disabled = true;
+    hBtn.textContent = "Max";
+  } else {
+    const nH = HAMMERS[state.hammerLevel + 1];
+    hBtn.disabled = state.gold < nH.cost;
+    hBtn.textContent = fmt(nH.cost) + " Or";
+  }
+
+  // Boutique buttons & auto-unlock detection
+  const unlockedNow = getUnlockedBuildingsCount();
+  if (lastUnlockedCount !== -1 && unlockedNow > lastUnlockedCount && typeof window.__refreshShop === "function") {
+    window.__refreshShop();
+  }
+  lastUnlockedCount = unlockedNow;
+
+  BUILDING_DEFS.forEach((b, i) => {
+    const btn = document.getElementById("buy-" + i);
+    const card = document.getElementById(`shop-card-${b.id}`);
+    if (!btn || !card || !isBuildingUnlocked(b)) return;
+    const bulk = getBulkBuyInfo(b);
+    const can = state.gold >= bulk.cost;
+    btn.disabled = !can;
+    btn.innerHTML = `${fmt(bulk.cost)} Or<span class="buy-qty">+${bulk.qty}</span>`;
+    card.classList.toggle("affordable", can);
+  });
+
+  // Badge améliorations achetables
+  const affUpg = RUN_UPGRADES.filter(u => !hasUpgrade(u.id) && u.req(state) && state.gold >= u.cost).length;
+  const uBadge = document.getElementById("upgrades-badge");
+  uBadge.hidden = affUpg === 0;
+  uBadge.textContent = affUpg;
+  if (runtime.activeTab === "upgrades") {
+    document.querySelectorAll("#upgrades-list .upgrade-card").forEach(card => {
+      const u = RUN_UPGRADES.find(x => x.id === card.dataset.uid);
+      if (!u) return;
+      const can = state.gold >= u.cost;
+      card.classList.toggle("affordable", can);
+      const btn = card.querySelector("button");
+      if (btn) btn.disabled = !can;
     });
   }
 
-  const qIdx = state.questIndex || 0, q = QUESTS[qIdx % QUESTS.length], mult = Math.floor(qIdx / QUESTS.length) + 1;
-  const curVal = Math.min(q.target * mult, q.val(state)), done = curVal >= q.target * mult;
-  const qTitle = document.getElementById("quest-title"), qBtn = document.getElementById("quest-claim-btn");
-  if (qTitle && qBtn) {
-    qTitle.textContent = `${q.title}${mult > 1 ? ` (Niv.${mult})` : ""}`;
-    qBtn.disabled = !done;
-    qBtn.textContent = done ? `Réclamer (${q.label})` : `${curVal} / ${q.target * mult}`;
-    qBtn.style.background = done ? "#16a34a" : "#334155";
-  }
+  // Badge hauts faits
+  const aBadge = document.getElementById("ach-badge");
+  aBadge.hidden = unseenAchCount === 0;
+  aBadge.textContent = unseenAchCount;
 
-    const eBtn = document.getElementById("expedition-btn");
-  if (eBtn) {
-    const rem = Math.ceil(((state.expeditionEnd || 0) - Date.now()) / 1000);
-    if (state.era < 1) eBtn.textContent = "Expédition (Ère 2)";
-    else if (rem > 0) eBtn.textContent = `En mer (${rem}s) ⛵`;
-    else if (state.expeditionEnd > 0) { eBtn.textContent = "Récolter Butin ⛵ !"; eBtn.style.background = "#16a34a"; }
-    else { eBtn.textContent = "Expédition ⛵"; eBtn.style.background = ""; }
-  }
+  if (runtime.activeTab === "challenges") renderStats();
 
-  const era = currentEra(), floors = getTotalFloors();
-  document.getElementById("top-seals").textContent = state.seals;
-  document.getElementById("era-label").textContent = `Ère ${state.era + 1} • ${era.name} (×${getPrestigeMult().toFixed(1)}) • ${timeLabel}`;
-  document.getElementById("gold").innerHTML = `${fmt(state.gold)} Or <span style="color:#38bdf8;font-size:1.3rem;">• ${state.ether} ✨</span>`;
-  document.getElementById("gps").textContent = fmt(getGps()) + (dragonAttacking ? " (-50% Siège!)" : "");
-  document.getElementById("height-m").textContent = (12 + floors * 4).toLocaleString("fr-FR");
-  document.getElementById("click-val").textContent = combo.overheated ? "SURCHAUFFE" : fmt(getClickPower());
-
-  const curH = HAMMERS[Math.min(state.hammerLevel, 3)];
-  document.getElementById("hammer-name").textContent = curH.name;
-  document.getElementById("hammer-desc").textContent = curH.desc;
-  const hBtn = document.getElementById("upgrade-hammer-btn");
-  if (state.hammerLevel >= 3) { hBtn.disabled = true; hBtn.textContent = "Max"; }
-  else {
-    const nH = HAMMERS[state.hammerLevel + 1];
-    hBtn.disabled = state.gold < nH.cost || state.ether < nH.etherCost;
-    hBtn.innerHTML = `${fmt(nH.cost)} Or<br><span style="color:#bae6fd;font-size:0.72rem;">+ ${nH.etherCost} Éther ✨</span>`;
-  }
-
-  state.items.forEach((it, i) => { const b = document.getElementById("buy-" + i); if (b) b.disabled = state.gold < getCost(it) || state.ether < getEtherCost(it); });
-
-  const pend = getPendingPrestige(), pBtn = document.getElementById("prestige-btn"), pInfo = document.getElementById("prestige-info");
+  // Ascension footer
+  const pend = getPendingSealsRaw();
+  const pBtn = document.getElementById("prestige-btn");
+  const pInfo = document.getElementById("prestige-info");
+  const pBar = document.getElementById("prestige-bar");
+  pBar.style.width = `${getNextSealProgress() * 100}%`;
   if (pend > 0) {
-    pBtn.disabled = false; pBtn.textContent = `Ascension (+${pend} Sceau${pend > 1 ? "x" : ""})`;
-    pInfo.textContent = "Dépense tes Sceaux dans l'Arbre d'Ascension en haut à gauche";
+    pBtn.disabled = false;
+    pBtn.textContent = `✦ Ascension (+${pend} Sceau${pend > 1 ? "x" : ""})`;
+    pInfo.textContent = state.bonusRunSeals > 0
+      ? `Inclut +${state.bonusRunSeals} Sceau bonus de Dragon Ancien !`
+      : "Débloque l'Ère suivante et garde tes Sceaux & Hauts Faits";
   } else {
-    pBtn.disabled = true; pBtn.textContent = `Ascension (${floors}/35 étages)`;
-    pInfo.textContent = "Construis 35 étages pour débloquer l'Ère suivante";
+    pBtn.disabled = true;
+    pBtn.textContent = `Ascension (${floors}/25 ét. • ${fmt(state.stats.runGold)}/50k)`;
+    pInfo.textContent = "Atteins 25 étages ou 50k Or pour déclencher l'Ascension";
   }
 }

@@ -7,64 +7,209 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Écran flash pour impacts / fièvre / ascension -->
+  <div class="screen-flash" id="screen-flash"></div>
+  <!-- Couche de textes flottants projetés depuis la 3D -->
+  <div class="floating-layer" id="floating-layer"></div>
+
+  <!-- Contrôles haut gauche -->
   <div class="top-controls">
-    <button class="icon-btn arcane" id="open-tree-btn">Arbre d'Ascension (<span id="top-seals">0</span>)</button>
-    <button class="icon-btn active" id="sound-btn">Son : Activé</button>
-    <button class="icon-btn" id="photo-btn">Mode Photo</button>
+    <button class="icon-btn arcane" id="open-tree-btn" title="Ouvrir l'Arbre & Voies (T)">
+      ✦ Voie &amp; Arbre <span class="badge purple" id="top-seals">0</span>
+    </button>
+    <button class="icon-btn" id="risk-quick-btn" title="Activer/Couper le Pacte de Risque">
+      ⚔ Pacte : Off
+    </button>
+    <button class="icon-btn active" id="sound-btn">🔊 Son</button>
+    <button class="icon-btn" id="photo-btn" title="Mode Photo (P)">📷 Photo</button>
   </div>
 
+  <!-- HUD principal en haut -->
   <div class="hud-top">
-    <div class="era-badge" id="era-label">Ère 1 • Pierre Grise • Jour</div>
+    <div class="era-row">
+      <span class="era-badge" id="era-label">Ère 1 • Pierre Grise • Jour</span>
+      <span class="build-pill" id="build-pill">Voie : Libre</span>
+    </div>
     <div class="gold" id="gold">0 Or</div>
-    <div class="sub"><span id="gps">0.0</span> Or/s • Hauteur : <span id="height-m">12</span> m • Clic : +<span id="click-val">1</span></div>
+    <div class="sub">
+      <span id="gps">0.0</span> Or/s • Hauteur : <span id="height-m">12</span> m • Clic : +<span id="click-val">1</span>
+    </div>
+    <div class="active-buffs" id="active-buffs"></div>
   </div>
 
+  <!-- Barre de Boss (Dragon / Dragon Ancien) -->
   <div class="boss-bar-wrap" id="boss-bar">
-    <div class="boss-title"><span>Dragon de Braise attaque !</span><span id="boss-hp-text">100 / 100 PV</span></div>
-    <div class="boss-track"><div class="boss-fill" id="boss-fill"></div></div>
+    <div class="boss-title">
+      <span id="boss-name">Dragon de Braise</span>
+      <span id="boss-timer">30s</span>
+    </div>
+    <div class="boss-track">
+      <div class="boss-fill" id="boss-fill"></div>
+    </div>
+    <div class="boss-sub">
+      <span id="boss-hp-text">100 / 100 PV</span>
+      <span id="boss-hint">Clique le dragon pour l'abattre !</span>
+    </div>
   </div>
 
+  <!-- Toast notifications -->
   <div class="toast" id="toast"></div>
 
-  <div class="panel-right">
-    <h2>Forge du Bâtisseur</h2>
-    <div class="forge-card">
-      <div class="item-info">
-        <h3 id="hammer-name">Marteau en Bois</h3>
-        <p id="hammer-desc">Clic ×1 • 5% Critique (×4)</p>
+  <!-- Barres de combat / énergie en bas à gauche -->
+  <div class="hud-bottom-left">
+    <div class="gauge-card shield-card" id="shield-card">
+      <div class="gauge-head">
+        <span>🛡 Bouclier <strong id="shield-text">100 / 100</strong></span>
+        <button class="mini-btn" id="repair-btn" disabled>Réparer</button>
       </div>
-      <button class="forge-btn" id="upgrade-hammer-btn">Forger</button>
+      <div class="gauge-track"><div class="gauge-fill shield" id="shield-fill"></div></div>
     </div>
 
-    <h2>Bâtisseurs & Étages</h2>
-    <div id="shop-list"></div>
+    <div class="gauge-row">
+      <div class="gauge-card compact">
+        <div class="gauge-head">
+          <span>🔥 Combo</span>
+          <strong id="combo-text">×1.0</strong>
+        </div>
+        <div class="gauge-track slim"><div class="gauge-fill combo" id="combo-fill"></div></div>
+      </div>
 
+      <button class="fever-btn" id="fever-btn" disabled title="Déclencher la Fièvre (Espace)">
+        <div class="fever-bg" id="fever-fill"></div>
+        <span class="fever-label" id="fever-text">⚡ Fièvre 0%</span>
+      </button>
+    </div>
+    <div class="hint-inline">Clic gauche : marteau / cibles • Clic droit glissé : caméra • Molette : zoom • Espace : Fièvre</div>
+  </div>
+
+  <!-- Panneau droit avec onglets -->
+  <div class="panel-right">
+    <div class="panel-tabs">
+      <button class="tab-btn active" data-tab="tower">Tour</button>
+      <button class="tab-btn" data-tab="upgrades">Atelier <span class="tab-badge" id="upgrades-badge" hidden>0</span></button>
+      <button class="tab-btn" data-tab="challenges">Défis <span class="tab-badge gold" id="ach-badge" hidden>0</span></button>
+    </div>
+
+    <!-- Onglet 1 : Tour & Forge -->
+    <div class="tab-pane active" id="tab-tower">
+      <div class="section-head">
+        <h2>Forge du Bâtisseur</h2>
+        <span class="section-meta" id="hammer-tier">Niv. 1/8</span>
+      </div>
+      <div class="forge-card">
+        <div class="item-info">
+          <h3 id="hammer-name">Marteau en Bois</h3>
+          <p id="hammer-desc">Clic ×1 • 5% Critique (×4)</p>
+        </div>
+        <button class="forge-btn" id="upgrade-hammer-btn">Forger</button>
+      </div>
+
+      <div class="section-head">
+        <h2>Bâtiments &amp; Étages</h2>
+        <div class="buy-mult-group">
+          <button class="mult-btn active" data-mult="1">×1</button>
+          <button class="mult-btn" data-mult="10">×10</button>
+          <button class="mult-btn" data-mult="max">MAX</button>
+        </div>
+      </div>
+      <div id="shop-list" class="shop-list"></div>
+    </div>
+
+    <!-- Onglet 2 : Atelier (Recherches d'Ère) -->
+    <div class="tab-pane" id="tab-upgrades">
+      <div class="section-head">
+        <h2>Améliorations d'Ère</h2>
+        <span class="section-meta" id="upgrades-owned">0/0</span>
+      </div>
+      <div class="pane-desc">Bonus puissants pour l'Ère en cours. Se réinitialisent lors de l'Ascension.</div>
+      <div id="upgrades-list" class="upgrades-list"></div>
+    </div>
+
+    <!-- Onglet 3 : Défis, Pacte, Hauts Faits & Stats -->
+    <div class="tab-pane" id="tab-challenges">
+      <div class="section-head">
+        <h2>Pacte de Risque</h2>
+      </div>
+      <div class="risk-card" id="risk-card">
+        <div class="risk-info">
+          <h3>Mode Siège</h3>
+          <p>Dragons +45% PV, +35% fréquents &amp; pillage 25% — mais <strong>Or ×1.6</strong>, <strong>Butin ×1.5</strong>, <strong>Sceaux +15%</strong>.</p>
+        </div>
+        <button class="toggle-btn" id="risk-toggle-btn">Activer</button>
+      </div>
+
+      <div class="section-head">
+        <h2>Statistiques</h2>
+      </div>
+      <div class="stats-grid" id="stats-grid"></div>
+
+      <div class="section-head">
+        <h2>Hauts Faits (<span id="ach-count">0/0</span>)</h2>
+        <span class="section-meta" id="ach-bonus">+0% Or</span>
+      </div>
+      <div id="achievements-list" class="ach-list"></div>
+
+      <div class="save-actions">
+        <button class="mini-btn" id="export-btn">Exporter</button>
+        <button class="mini-btn" id="import-btn">Importer</button>
+        <button class="mini-btn danger" id="reset-btn">Réinitialiser</button>
+      </div>
+    </div>
+
+    <!-- Pied fixe Ascension -->
     <div class="prestige-box">
+      <div class="prestige-progress-wrap">
+        <div class="prestige-progress-bar" id="prestige-bar"></div>
+      </div>
       <button class="prestige-btn" id="prestige-btn" disabled>Ascension (25 étages requis)</button>
-      <div class="prestige-info" id="prestige-info">Construis 25 étages pour débloquer l'Ère suivante</div>
+      <div class="prestige-info" id="prestige-info">Construis 25 étages ou gagne 50k Or pour l'Ascension</div>
     </div>
   </div>
 
+  <!-- Modale Arbre d'Ascension & Voies (Builds) -->
   <div class="modal-backdrop" id="tree-modal">
     <div class="tree-modal">
       <div class="tree-header">
-        <h2>Arbre de Compétences d'Ascension</h2>
+        <div>
+          <h2>Voies &amp; Arbre d'Ascension</h2>
+          <p class="modal-sub">Choisis ta spécialisation et dépense tes Sceaux permanents.</p>
+        </div>
         <div class="tree-header-right">
           <span class="seals-pill"><span id="modal-seals">0</span> Sceaux</span>
+          <button class="respec-btn" id="respec-btn" title="Rembourser tous les Sceaux">Reset Arbre</button>
           <button class="close-modal-btn" id="close-tree-btn">Fermer</button>
         </div>
       </div>
-      <div class="tree-grid" id="tree-grid"></div>
+
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-mtab="builds">Voies (Builds)</button>
+        <button class="modal-tab" data-mtab="skills">Compétences (3 Branches)</button>
+      </div>
+
+      <div class="modal-pane active" id="mtab-builds">
+        <div class="builds-grid" id="builds-grid"></div>
+        <div class="build-note">Changer de Voie est gratuit avant d'avoir dépensé un Sceau ou coûte <strong>1 Sceau</strong> (gratuit lors de la prochaine Ascension !).</div>
+      </div>
+
+      <div class="modal-pane" id="mtab-skills">
+        <div class="branches-wrap" id="tree-grid"></div>
+      </div>
     </div>
   </div>
 
-  <div class="hint">Clic gauche : marteau / dragon / corbeaux • Clic droit maintenu : tourner la caméra</div>
-  <button class="reset-btn" id="reset-btn">Réinitialiser</button>
+  <!-- Modale Gains Hors Ligne -->
+  <div class="modal-backdrop" id="offline-modal">
+    <div class="offline-modal">
+      <h2>⏳ De retour à la Tour !</h2>
+      <p id="offline-desc">Pendant ton absence, tes bâtisseurs ont continué le travail.</p>
+      <div class="offline-gain" id="offline-gain">+0 Or</div>
+      <button class="forge-btn wide" id="close-offline-btn">Récolter</button>
+    </div>
+  </div>
 
-  <script type="module">
-    const v = Date.now();
-    document.querySelector('link[rel="stylesheet"]').href = "style.css?v=" + v;
-    import("./scene3d.js?v=" + v);
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
   </script>
+  <script type="module" src="scene3d.js"></script>
 </body>
 </html>
